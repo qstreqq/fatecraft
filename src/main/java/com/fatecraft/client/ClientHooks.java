@@ -1,7 +1,9 @@
 package com.fatecraft.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundEvents;
 
 public final class ClientHooks {
     private ClientHooks() {}
@@ -21,6 +23,7 @@ public final class ClientHooks {
         if (mc.screen instanceof ChoiceScreen) {
             return;
         }
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 0.8f));
         mc.setScreen(new ChoiceScreen());
     }
 
