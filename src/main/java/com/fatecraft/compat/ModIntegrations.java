@@ -133,4 +133,88 @@ public final class ModIntegrations {
             player.displayClientMessage(Component.literal("§d[FateCraft] §7Plasmo Voice обнаружен — в коопе можно обсуждать выборы голосом."), false);
         }
     }
+
+    /**
+     * Soft integration with Wildfire's Female Gender Mod.
+     * Uses reflection so there is no compile-time dependency.
+     */
+    public static boolean setWildfireGender(ServerPlayer player, String genderName) {
+        if (!hasWildfireGender()) return false;
+        try {
+            Class<?> wildfireClass = Class.forName("com.wildfire.main.WildfireGender");
+            Class<?> genderPlayerClass = Class.forName("com.wildfire.main.GenderPlayer");
+            Class<?> genderEnumClass = Class.forName("com.wildfire.main.GenderPlayer$Gender");
+
+            Object genderEnum = Enum.valueOf((Class<Enum>) genderEnumClass.asSubclass(Enum.class), genderName);
+
+            // Try getPlayerById(UUID)
+            java.lang.reflect.Method getPlayerById = wildfireClass.getMethod("getPlayerById", java.util.UUID.class);
+            Object gp = getPlayerById.invoke(null, player.getUUID());
+
+            // If null, try loadGenderInfo(UUID, boolean)
+            if (gp == null) {
+                try {
+                    java.lang.reflect.Method loadGenderInfo = wildfireClass.getMethod("loadGenderInfo", java.util.UUID.class, boolean.class);
+                    gp = loadGenderInfo.invoke(null, player.getUUID(), false);
+                } catch (Throwable ignored) {}
+            }
+            if (gp == null) return false;
+
+            // updateGender(Gender)
+            java.lang.reflect.Method updateGender = genderPlayerClass.getMethod("updateGender", genderEnumClass);
+            Object result = updateGender.invoke(gp, genderEnum);
+
+            // markForSync / sync to client
+            try {
+                java.lang.reflect.Method markForSync = genderPlayerClass.getMethod("markForSync");
+                markForSync.invoke(gp);
+            } catch (Throwable ignored) {}
+
+            try {
+                java.lang.reflect.Method sendToClient = wildfireClass.getMethod("sendToClient", ServerPlayer.class, genderPlayerClass);
+                sendToClient.invoke(null, player, gp);
+            } catch (Throwable ignored) {
+                // try alternative signature
+                try {
+                    java.lang.reflect.Method sendToAll = wildfireClass.getMethod("sendToAllTracking", ServerPlayer.class);
+                    sendToAll.invoke(null, player);
+                } catch (Throwable ignored2) {}
+            }
+
+            return true;
+        } catch (Throwable t) {
+            FateCraft.LOGGER.warn("Wildfire gender integration failed: {}", t.toString());
+            return false;
+        }
+    }
+
+    public static boolean cycleWildfireGender(ServerPlayer player) {
+        if (!hasWildfireGender()) return false;
+        try {
+            Class<?> wildfireClass = Class.forName("com.wildfire.main.WildfireGender");
+            Class<?> genderPlayerClass = Class.forName("com.wildfire.main.GenderPlayer");
+            Class<?> genderEnumClass = Class.forName("com.wildfire.main.GenderPlayer$Gender");
+            java.lang.reflect.Method getPlayerById = wildfireClass.getMethod("getPlayerById", java.util.UUID.class);
+            Object gp = getPlayerById.invoke(null, player.getUUID());
+            if (gp == null) {
+                try {
+                    java.lang.reflect.Method loadGenderInfo = wildfireClass.getMethod("loadGenderInfo", java.util.UUID.class, boolean.class);
+                    gp = loadGenderInfo.invoke(null, player.getUUID(), false);
+                } catch (Throwable ignored) {}
+            }
+            if (gp == null) return false;
+            java.lang.reflect.Method getGender = genderPlayerClass.getMethod("getGender");
+            Object current = getGender.invoke(gp);
+            String currentName = ((Enum<?>) current).name();
+            String next = switch (currentName) {
+                case "FEMALE" -> "MALE";
+                case "MALE" -> "FEMALE";
+                default -> "FEMALE";
+            };
+            return setWildfireGender(player, next);
+        } catch (Throwable t) {
+            FateCraft.LOGGER.warn("Wildfire gender cycle failed: {}", t.toString());
+            return false;
+        }
+    }
 }

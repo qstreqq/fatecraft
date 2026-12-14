@@ -29,7 +29,11 @@ import java.util.List;
 import java.util.UUID;
 
 public final class ChoiceRegistry {
-    private static final List<ChoiceEvent> EVENTS = new ArrayList<>();
+    static final List<ChoiceEvent> EVENTS = new ArrayList<>();
+
+    public static void register(ChoiceEvent event) {
+        EVENTS.add(event);
+    }
     private static final UUID MAX_HEALTH_BUFF_ID = UUID.fromString("d8f3b2a1-6d8a-4d2b-9a11-111111111111");
     private static final UUID MAX_HEALTH_DEBUFF_ID = UUID.fromString("d8f3b2a1-6d8a-4d2b-9a11-222222222222");
     private static final UUID MOVE_SPEED_ID = UUID.fromString("d8f3b2a1-6d8a-4d2b-9a11-333333333333");
@@ -932,6 +936,8 @@ public final class ChoiceRegistry {
                     )
             ));
         }
+        MassChoices.registerAll();
+
     public static List<ChoiceEvent> getEvents() {
         bootstrap();
         return Collections.unmodifiableList(EVENTS);
