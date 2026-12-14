@@ -1,6 +1,7 @@
 package com.fatecraft.body;
 
 import com.fatecraft.FateCraft;
+import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -80,7 +81,7 @@ public final class BodyModifierManager {
         }
 
         tryPehkui(level.getServer(), player, mod);
-        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_BLOCK_SQUISH, SoundSource.PLAYERS, 0.8f, mod == BodyMod.GIANT || mod == BodyMod.FAT ? 0.5f : 1.5f);
+        level.playSound(null, player.blockPosition(), SoundEvents.SLIME_SQUISH, SoundSource.PLAYERS, 0.8f, mod == BodyMod.GIANT || mod == BodyMod.FAT ? 0.5f : 1.5f);
     }
 
     public static void clear(ServerLevel level, ServerPlayer player) {

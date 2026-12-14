@@ -32,9 +32,11 @@ public class ClientDonkeyRenderEvents {
         if (ent == null) {
             ent = EntityType.DONKEY.create(level);
         }
-        if (ent instanceof LivingEntity living) {
-            living.setNoAi(true);
-            living.setCustomNameVisible(false);
+        if (ent instanceof net.minecraft.world.entity.Mob mob) {
+            mob.setNoAi(true);
+        }
+        if (ent != null) {
+            ent.setCustomNameVisible(false);
         }
         DUMMIES.put(key, ent);
         return ent;

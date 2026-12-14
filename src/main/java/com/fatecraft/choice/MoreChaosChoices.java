@@ -2,7 +2,9 @@ package com.fatecraft.choice;
 
 import com.fatecraft.core.FateMode;
 import com.fatecraft.donkey.DonkeyCurseManager;
+import com.fatecraft.state.GamblerManager;
 import com.fatecraft.state.PlayerStateManager;
+import com.fatecraft.state.SuperToolManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,7 @@ import net.minecraft.world.entity.item.PrimedTnt;
 import net.minecraft.world.entity.projectile.LargeFireball;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
@@ -60,7 +63,7 @@ public final class MoreChaosChoices {
                 opt("do_it", "ПРИНЯТЬ СУДЬБУ", "Запускает 10 быстрых выборов подряд.", ChoiceRarity.LEGENDARY, ctx -> {
                     ChoiceManager.startBurst(ctx.level(), 10, 12);
                     broadcast(ctx, "§c§l10 ВЫБОРОВ ПОДРЯД. ДЕРЖИТЕСЬ.");
-                    sound(ctx, SoundEvents.RAID_HORN, 1.0f, 1.0f);
+                    sound(ctx, SoundEvents.RAID_HORN.value(), 1.0f, 1.0f);
                 }),
                 opt("coward", "Попросить пощады", "Не 10... а всего 5. Судьба милостива (нет).", ChoiceRarity.CURSED, ctx -> {
                     ChoiceManager.startBurst(ctx.level(), 5, 15);
@@ -214,7 +217,7 @@ public final class MoreChaosChoices {
                     addEffectAll(ctx, MobEffects.INVISIBILITY, 20 * 45, 0);
                     addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20 * 45, 0);
                     broadcast(ctx, "Тихо... страшно... но быстро.");
-                    sound(ctx, SoundEvents.AMBIENT_CAVE, 0.4f, 1.8f);
+                    sound(ctx, SoundEvents.AMBIENT_CAVE.value(), 0.4f, 1.8f);
                 })
         ));
 
@@ -277,6 +280,95 @@ public final class MoreChaosChoices {
                         else PlayerStateManager.setMode(p.serverLevel(), p, PlayerStateManager.Mode.BHOP, 45);
                     }
                     broadcast(ctx, "Контент-разделение: СДВГ vs BHOP. Красиво.");
+                })
+        ));
+
+        // 13. Super pickaxe
+        regP("super_pickaxe", "Супер-инструмент судьбы", "Копать по-старому слишком скучно.", ChoiceCategory.INVENTORY, FateMode.ADVENTURE, 0, List.of(
+                opt("pick_10x10", "Супер-кирка 10x10", "Выдаёт кирку, которая ломает область 10x10.", ChoiceRarity.LEGENDARY, ctx -> {
+                    ItemStack pick = SuperToolManager.createSuperPickaxe10x10();
+                    for (ServerPlayer p : ctx.players()) {
+                        give(ctx, p, pick.copy());
+                    }
+                    broadcast(ctx, "§dСУПЕР-КИРКА! §fКопай красиво. Или страшно.");
+                    sound(ctx, SoundEvents.ANVIL_USE, 0.8f, 1.2f);
+                }),
+                opt("normal_pick", "Скучная кирка", "Обычная незеритовая кирка. Зато честно.", ChoiceRarity.UNCOMMON, ctx -> {
+                    for (ServerPlayer p : ctx.players()) {
+                        ItemStack pick = new ItemStack(Items.NETHERITE_PICKAXE);
+                        pick.enchant(Enchantments.BLOCK_EFFICIENCY, 3);
+                        pick.enchant(Enchantments.UNBREAKING, 2);
+                        give(ctx, p, pick);
+                    }
+                    broadcast(ctx, "Ладно, вот нормальная кирка. Без магии 10x10.");
+                    sound(ctx, SoundEvents.ITEM_PICKUP, 0.8f, 1.0f);
+                })
+        ));
+
+        // 14. Upgrader gift
+        regP("upgrader_gift", "Подарок от инженера", "Апгрейдер — штука редкая. Обычно только в креативе.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+                opt("give_upgrader", "Выдать апгрейдер", "Даёт апгрейдер (если мод установлен).", ChoiceRarity.RARE, ctx -> {
+                    boolean any = false;
+                    for (ServerPlayer p : ctx.players()) {
+                        ItemStack up = SuperToolManager.createUpgraderItem();
+                        if (!up.isEmpty()) {
+                            give(ctx, p, up);
+                            any = true;
+                        } else {
+                            // fallback: give a netherite scrap as consolation
+                            give(ctx, p, new ItemStack(Items.NETHERITE_SCRAP, 2));
+                        }
+                    }
+                    if (any) {
+                        broadcast(ctx, "Апгрейдер выдан! Теперь улучшайте всё подряд.");
+                        sound(ctx, SoundEvents.SMITHING_TABLE_USE, 0.9f, 1.0f);
+                    } else {
+                        broadcast(ctx, "Апгрейдер не найден (мод не установлен?) — держите утешительный лом.");
+                        sound(ctx, SoundEvents.VILLAGER_NO, 0.8f, 1.0f);
+                    }
+                }),
+                opt("give_two", "Два апгрейдера", "Два апгрейдера! Хаос удваивается.", ChoiceRarity.LEGENDARY, ctx -> {
+                    boolean any = false;
+                    for (ServerPlayer p : ctx.players()) {
+                        ItemStack up = SuperToolManager.createUpgraderItem();
+                        if (!up.isEmpty()) {
+                            give(ctx, p, up.copy());
+                            give(ctx, p, up.copy());
+                            any = true;
+                        } else {
+                            give(ctx, p, new ItemStack(Items.DIAMOND, 4));
+                        }
+                    }
+                    if (any) {
+                        broadcast(ctx, "§6ДВА АПГРЕЙДЕРА! §fИнженерия пошла не по плану.");
+                        sound(ctx, SoundEvents.ANVIL_USE, 0.9f, 1.3f);
+                    } else {
+                        broadcast(ctx, "Апгрейдера нет в сборке, зато есть алмазы.");
+                    }
+                })
+        ));
+
+        // 15. Gambler
+        regP("ludoman", "ЛУДОМАН", "Азарт — это страшная сила.", ChoiceCategory.MEME, FateMode.CHAOS, 0, List.of(
+                opt("become_gambler", "Стать лудоманом", "На 2 минуты нельзя ломать/ставить блоки. Только апгрейдер (выдаётся).", ChoiceRarity.CURSED, ctx -> {
+                    for (ServerPlayer p : ctx.players()) {
+                        ItemStack up = SuperToolManager.createUpgraderItem();
+                        if (!up.isEmpty()) {
+                            give(ctx, p, up);
+                        } else {
+                            // if no upgrader mod, give a funny substitute
+                            give(ctx, p, new ItemStack(Items.GOLDEN_HOE));
+                            p.displayClientMessage(Component.literal("§7(Апгрейдер не найден — лудомань золотой мотыгой)"), false);
+                        }
+                        GamblerManager.apply(ctx.level(), p, 120);
+                    }
+                    broadcast(ctx, "§6ЛУДОМАНИЯ! §fРуки чешутся... но блоки трогать нельзя.");
+                    sound(ctx, SoundEvents.VILLAGER_TRADE, 0.9f, 0.8f);
+                }),
+                opt("resist", "Сопротивляться азарту", "Нет лудомании. Просто +удача на минуту.", ChoiceRarity.COMMON, ctx -> {
+                    addEffectAll(ctx, MobEffects.LUCK, 20 * 60, 1);
+                    broadcast(ctx, "Ты победил азарт. Пока что.");
+                    sound(ctx, SoundEvents.PLAYER_LEVELUP, 0.7f, 1.0f);
                 })
         ));
     }

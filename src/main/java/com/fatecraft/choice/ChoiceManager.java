@@ -476,7 +476,7 @@ public final class ChoiceManager {
         data.startBurst(count, intervalSeconds);
         broadcast(level, "§5§l[WTFate] §d§lШТОРМ СУДЬБЫ! §fСледующие §e" + count + " §fвыборов будут подряд (каждые ~" + intervalSeconds + " сек).");
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
-            p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN, net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.0f);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.0f);
             p.playNotifySound(net.minecraft.sounds.SoundEvents.WITHER_SPAWN, net.minecraft.sounds.SoundSource.MASTER, 0.25f, 1.5f);
             sendTitle(p, "§d§lШТОРМ СУДЬБЫ", "§f" + count + " выборов подряд!");
         }

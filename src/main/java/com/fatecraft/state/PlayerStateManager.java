@@ -65,7 +65,7 @@ public final class PlayerStateManager {
             case BOGATYR_HUNT -> {
                 player.displayClientMessage(Component.literal("§c[WTFate] §fЗа тобой выехали три богатыря!"), false);
                 spawnBogatyrs(level, player);
-                level.playSound(null, player.blockPosition(), SoundEvents.RAID_HORN, SoundSource.PLAYERS, 1.2f, 0.8f);
+                level.playSound(null, player.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.PLAYERS, 1.2f, 0.8f);
             }
             default -> {}
         }

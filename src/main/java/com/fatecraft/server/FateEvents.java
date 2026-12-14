@@ -3,7 +3,9 @@ package com.fatecraft.server;
 import com.fatecraft.body.BodyModifierManager;
 import com.fatecraft.choice.ChoiceManager;
 import com.fatecraft.donkey.DonkeyCurseManager;
+import com.fatecraft.state.GamblerManager;
 import com.fatecraft.state.PlayerStateManager;
+import com.fatecraft.state.SuperToolManager;
 import com.fatecraft.voice.SpeechChallengeManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,6 +17,7 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.AdvancementEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.server.ServerStartedEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 
@@ -37,6 +40,7 @@ public class FateEvents {
         com.fatecraft.donkey.DonkeyCurseManager.tick(serverLevel);
         BodyModifierManager.tick(serverLevel);
         PlayerStateManager.tick(serverLevel);
+        GamblerManager.tick(serverLevel);
     }
 
     @SubscribeEvent
@@ -168,5 +172,43 @@ public class FateEvents {
         if (!(event.player instanceof ServerPlayer sp)) return;
         BodyModifierManager.onPlayerTick(sp);
         PlayerStateManager.onPlayerTick(sp);
+    }
+
+    @SubscribeEvent
+    public void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getPlayer() instanceof ServerPlayer player)) return;
+        if (event.getLevel().isClientSide()) return;
+
+        if (GamblerManager.isGambler(player)) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.literal("§c[WTFate] §fЛудоман-режим: ломать блоки нельзя. Только апгрейдер."), true);
+            return;
+        }
+
+        if (SuperToolManager.isSuperPickaxe10x10(player.getMainHandItem())) {
+            if (event.getLevel() instanceof ServerLevel level) {
+                SuperToolManager.onSuperPickaxeBreak(level, player, event.getPos());
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public void onBlockPlace(BlockEvent.EntityPlaceEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getLevel().isClientSide()) return;
+        if (GamblerManager.isGambler(player)) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.literal("§c[WTFate] §fЛудоман-режим: ставить блоки нельзя."), true);
+        }
+    }
+
+    @SubscribeEvent
+    public void onBlockMultiPlace(BlockEvent.EntityMultiPlaceEvent event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        if (event.getLevel().isClientSide()) return;
+        if (GamblerManager.isGambler(player)) {
+            event.setCanceled(true);
+            player.displayClientMessage(Component.literal("§c[WTFate] §fЛудоман-режим: ставить блоки нельзя."), true);
+        }
     }
 }
