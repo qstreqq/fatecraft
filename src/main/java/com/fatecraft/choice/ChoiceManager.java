@@ -21,6 +21,8 @@ import java.util.*;
 
 public final class ChoiceManager {
     private static final Random RANDOM = new Random();
+    // Per-player option lists for PERSONAL coop events when different options are enabled.
+    private static final Map<UUID, List<String>> PERSONAL_OPTIONS = new HashMap<>();
 
     private ChoiceManager() {}
 
@@ -42,14 +44,31 @@ public final class ChoiceManager {
 
         // If a choice is active, show it to the joining player (if they haven't resolved personal choice).
         if (data.isChoiceActive()) {
-            if (data.getActiveScope() == ChoiceScope.PERSONAL && data.isResolved(player.getUUID())) {
+            if (data.getActiveScope() == ChoiceScope.PERSONAL && data.getPlayMode() == PlayMode.COOP && data.isResolved(player.getUUID())) {
                 return;
             }
             ChoiceEvent event = ChoiceRegistry.getById(data.getActiveEventId());
             if (event != null) {
-                List<ClientFateState.ClientChoiceOption> opts = buildClientOptions(event, data.getActiveOptionIds());
+                List<String> optionIds = data.getActiveOptionIds();
+                if (data.getActiveScope() == ChoiceScope.PERSONAL && data.getPlayMode() == PlayMode.COOP) {
+                    optionIds = PERSONAL_OPTIONS.get(player.getUUID());
+                    if (optionIds == null) {
+                        // Late joiner or after restart: give a fresh subset if per-player mode, else global.
+                        if (FateConfig.DIFFERENT_OPTIONS_PER_PLAYER.get() && event.getOptions().size() > 2) {
+                            optionIds = pickOptionSubset(event, 2 + RANDOM.nextInt(Math.min(2, Math.max(1, event.getOptions().size() - 1))));
+                        } else {
+                            optionIds = data.getActiveOptionIds();
+                        }
+                        PERSONAL_OPTIONS.put(player.getUUID(), optionIds);
+                    }
+                }
+                List<ClientFateState.ClientChoiceOption> opts = buildClientOptions(event, optionIds);
                 int seconds = Math.max(1, data.getVoteTicksRemaining() / 20);
-                NetworkHandler.sendToPlayer(player, new S2CShowChoicePacket(event.getId(), event.getTitle(), event.getDescription(), seconds, opts));
+                String desc = event.getDescription();
+                if (data.getPlayMode() == PlayMode.COOP) {
+                    desc = (data.getActiveScope() == ChoiceScope.PERSONAL ? "[Личный выбор] " : "[Общее голосование] ") + desc;
+                }
+                NetworkHandler.sendToPlayer(player, new S2CShowChoicePacket(event.getId(), event.getTitle(), desc, seconds, opts));
             }
         }
     }
@@ -115,6 +134,8 @@ public final class ChoiceManager {
 
         int gameMinutes = (int) (level.getGameTime() / (20 * 60));
         List<ChoiceEvent> eligible = new ArrayList<>(ChoiceRegistry.getEligible(data.getFateMode(), gameMinutes));
+        eligible.removeIf(e -> !isEventAllowed(e));
+
         // avoid repeating last event
         String last = getLastEventId(data);
         if (eligible.size() > 1 && last != null) {
@@ -122,15 +143,16 @@ public final class ChoiceManager {
         }
         if (eligible.isEmpty()) {
             eligible = new ArrayList<>(ChoiceRegistry.getEligible(data.getFateMode(), gameMinutes));
+            eligible.removeIf(e -> !isEventAllowed(e));
         }
         if (eligible.isEmpty()) {
             if (source != null) {
-                source.displayClientMessage(Component.literal("§c[FateCraft] Нет доступных выборов."), false);
+                source.displayClientMessage(Component.literal("§c[FateCraft] Нет доступных выборов (проверь config)."), false);
             }
             return false;
         }
 
-        ChoiceEvent event = eligible.get(RANDOM.nextInt(eligible.size()));
+        ChoiceEvent event = pickWeightedEvent(eligible, data);
         List<String> optionIds = new ArrayList<>();
         for (ChoiceOption opt : event.getOptions()) {
             optionIds.add(opt.getId());
@@ -140,20 +162,32 @@ public final class ChoiceManager {
         // In solo, global/personal doesn't change much; keep it simple.
         // In coop, PERSONAL means each player gets their own result.
         int voteTicks = FateConfig.VOTE_DURATION_SECONDS.get() * 20;
+        PERSONAL_OPTIONS.clear();
         data.startChoice(event.getId(), optionIds, voteTicks, scope);
 
-        List<ClientFateState.ClientChoiceOption> clientOptions = buildClientOptions(event, optionIds);
+        boolean perPlayerDifferent = data.getPlayMode() == PlayMode.COOP
+                && scope == ChoiceScope.PERSONAL
+                && FateConfig.DIFFERENT_OPTIONS_PER_PLAYER.get()
+                && event.getOptions().size() > 2;
+
         String shownTitle = event.getTitle();
         String shownDesc = event.getDescription();
         if (data.getPlayMode() == PlayMode.COOP) {
             if (scope == ChoiceScope.PERSONAL) {
-                shownDesc = "[Личный выбор] " + shownDesc;
+                shownDesc = "[Личный выбор] " + shownDesc + (perPlayerDifferent ? " (у каждого свой набор вариантов)" : "");
             } else {
                 shownDesc = "[Общее голосование] " + shownDesc;
             }
         }
-        S2CShowChoicePacket packet = new S2CShowChoicePacket(event.getId(), shownTitle, shownDesc, FateConfig.VOTE_DURATION_SECONDS.get(), clientOptions);
+
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            List<String> playerOptionIds = optionIds;
+            if (perPlayerDifferent) {
+                playerOptionIds = pickOptionSubset(event, 2 + RANDOM.nextInt(Math.min(2, Math.max(1, event.getOptions().size() - 1)))); // 2-3 options
+                PERSONAL_OPTIONS.put(p.getUUID(), playerOptionIds);
+            }
+            List<ClientFateState.ClientChoiceOption> clientOptions = buildClientOptions(event, playerOptionIds);
+            S2CShowChoicePacket packet = new S2CShowChoicePacket(event.getId(), shownTitle, shownDesc, FateConfig.VOTE_DURATION_SECONDS.get(), clientOptions);
             NetworkHandler.sendToPlayer(p, packet);
         }
 
@@ -168,14 +202,15 @@ public final class ChoiceManager {
             }
         }
 
-        FateCraft.LOGGER.info("Triggered choice event: {} (scope={})", event.getId(), scope);
+        FateCraft.LOGGER.info("Triggered choice event: {} (scope={}, perPlayerDifferent={})", event.getId(), scope, perPlayerDifferent);
         return true;
     }
 
     public static void submitVote(ServerLevel level, ServerPlayer player, int optionIndex) {
         FateSavedData data = FateSavedData.get(level);
         if (!data.isChoiceActive()) return;
-        if (optionIndex < 0 || optionIndex >= data.getActiveOptionIds().size()) return;
+        List<String> optionIdsForPlayer = PERSONAL_OPTIONS.getOrDefault(player.getUUID(), data.getActiveOptionIds());
+        if (optionIndex < 0 || optionIndex >= optionIdsForPlayer.size()) return;
 
         if (data.getActiveScope() == ChoiceScope.PERSONAL && data.getPlayMode() == PlayMode.COOP) {
             if (data.isResolved(player.getUUID())) {
@@ -228,11 +263,13 @@ public final class ChoiceManager {
             // Apply random choice for unresolved players, then finalize.
             for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
                 if (data.isResolved(p.getUUID())) continue;
-                int pick = RANDOM.nextInt(Math.max(1, data.getActiveOptionIds().size()));
+                List<String> playerOpts = PERSONAL_OPTIONS.getOrDefault(p.getUUID(), data.getActiveOptionIds());
+                int pick = RANDOM.nextInt(Math.max(1, playerOpts.size()));
                 data.recordVote(p.getUUID(), pick);
-                applyOptionToPlayer(level, data, p, pick);
+                String title = applyOptionToPlayer(level, data, p, pick);
                 data.markResolved(p.getUUID());
-                p.displayClientMessage(Component.literal("§d[FateCraft] §7Время вышло — судьба выбрала за тебя вариант §e" + (pick + 1)), false);
+                String what = title != null ? ("§e" + title) : ("вариант §e" + (pick + 1));
+                NetworkHandler.sendToPlayer(p, new S2CCloseChoicePacket("§d[FateCraft] §7Время вышло — судьба выбрала за тебя: " + what));
             }
             finalizePersonalChoice(level, data);
             return;
@@ -277,7 +314,7 @@ public final class ChoiceManager {
 
     private static String applyOptionToPlayer(ServerLevel level, FateSavedData data, ServerPlayer player, int optionIndex) {
         ChoiceEvent event = ChoiceRegistry.getById(data.getActiveEventId());
-        List<String> optionIds = new ArrayList<>(data.getActiveOptionIds());
+        List<String> optionIds = new ArrayList<>(PERSONAL_OPTIONS.getOrDefault(player.getUUID(), data.getActiveOptionIds()));
         if (event == null || optionIds.isEmpty()) return null;
 
         optionIndex = Math.max(0, Math.min(optionIndex, optionIds.size() - 1));
@@ -296,12 +333,30 @@ public final class ChoiceManager {
     }
 
     private static void finalizePersonalChoice(ServerLevel level, FateSavedData data) {
-        String title = data.getActiveEventId();
         ChoiceEvent event = ChoiceRegistry.getById(data.getActiveEventId());
-        if (event != null) title = event.getTitle();
+        String title = event != null ? event.getTitle() : data.getActiveEventId();
+        List<String> optionIds = data.getActiveOptionIds();
+        Map<String, Integer> counts = new LinkedHashMap<>();
+        for (Map.Entry<UUID, Integer> vote : data.getVotes().entrySet()) {
+            Integer idx = vote.getValue();
+            if (idx == null) continue;
+            List<String> playerOpts = PERSONAL_OPTIONS.getOrDefault(vote.getKey(), optionIds);
+            if (idx < 0 || idx >= playerOpts.size()) continue;
+            String id = playerOpts.get(idx);
+            ChoiceOption opt = event != null ? findOption(event, id, idx) : null;
+            String name = opt != null ? opt.getTitle() : id;
+            counts.put(name, counts.getOrDefault(name, 0) + 1);
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Map.Entry<String, Integer> en : counts.entrySet()) {
+            if (sb.length() > 0) sb.append(" §7| ");
+            sb.append("§f").append(en.getKey()).append(" §7(").append(en.getValue()).append("§7)");
+        }
+        data.addHistory("[" + data.getFateMode().getId() + "/personal] " + title + " -> personal picks");
+        PERSONAL_OPTIONS.clear();
         data.clearChoice();
         scheduleNext(level, data);
-        NetworkHandler.sendToAll(new S2CCloseChoicePacket("§5§l[Судьба] §fЛичные выборы завершены: §e" + title));
+        NetworkHandler.sendToAll(new S2CCloseChoicePacket("§5§l[Судьба] §fЛичные выборы завершены: §e" + title + (sb.length() > 0 ? " §7(" + sb + "§7)" : "")));
     }
 
     private static boolean allOnlineResolved(ServerLevel level, FateSavedData data) {
@@ -340,11 +395,15 @@ public final class ChoiceManager {
     }
 
     private static void scheduleNext(ServerLevel level, FateSavedData data) {
-        int base = data.getFateMode().getIntervalSeconds();
-        // randomize +/- 20%
-        int variance = Math.max(5, base / 5);
-        int seconds = base - variance + RANDOM.nextInt(variance * 2 + 1);
-        data.setTicksUntilNextChoice(Math.max(20 * 15, seconds * 20));
+        int baseSeconds = data.getFateMode().getIntervalSeconds();
+        int seconds = baseSeconds;
+        if (FateConfig.RANDOMIZE_INTERVALS.get()) {
+            // Randomize between 50% and 150% of base, floor 20s.
+            int min = Math.max(20, (int) (baseSeconds * 0.5));
+            int max = Math.max(min + 5, (int) (baseSeconds * 1.5));
+            seconds = min + RANDOM.nextInt(max - min + 1);
+        }
+        data.setTicksUntilNextChoice(Math.max(20, seconds) * 20);
     }
 
     private static void tickDelayedEvents(ServerLevel level, FateSavedData data) {
@@ -433,6 +492,59 @@ public final class ChoiceManager {
             sb.append("  - ").append(hist.get(i)).append("\n");
         }
         return sb.toString();
+    }
+
+    private static boolean isEventAllowed(ChoiceEvent event) {
+        if (event == null) return false;
+        if (FateConfig.STREAMER_SAFE_MODE.get()) {
+            // Conservative defaults in streamer-safe mode.
+            if (event.getCategory() == ChoiceCategory.MEGA) return false;
+        }
+        String id = event.getId().toLowerCase(Locale.ROOT);
+        ChoiceCategory cat = event.getCategory();
+        if (!FateConfig.ENABLE_MEGA_EVENTS.get() && cat == ChoiceCategory.MEGA) return false;
+        if (!FateConfig.ENABLE_CHAIN_EVENTS.get() && (id.contains("chain") || id.contains("contract") || id.contains("debt") || id.contains("curse"))) return false;
+        if (!FateConfig.ENABLE_LOOT_EVENTS.get() && (cat == ChoiceCategory.INVENTORY || id.contains("loot") || id.contains("reward") || id.contains("gift"))) return false;
+        if (!FateConfig.ENABLE_GENDER_EVENTS.get() && (id.contains("gender") || id.contains("wildfire"))) return false;
+        if (!FateConfig.ENABLE_TACZ_EVENTS.get() && id.contains("tacz")) return false;
+        if (!FateConfig.ENABLE_LRTACTICAL_EVENTS.get() && id.startsWith("lrtac")) return false;
+        if (!FateConfig.ENABLE_PLASMO_EVENTS.get() && (id.contains("plasm") || id.contains("voice"))) return false;
+        if (!FateConfig.ENABLE_UPGRADER_EVENTS.get() && id.contains("upgrader")) return false;
+        if (!FateConfig.ENABLE_DESTRUCTIVE_EVENTS.get() && (id.contains("tnt") || id.contains("explode") || id.contains("grief") || id.contains("fire") || id.contains("lava") || id.contains("anvil_rain"))) return false;
+        if (!FateConfig.ENABLE_DEADLY_EVENTS.get() && (id.contains("wither") || id.contains("void") || id.contains("death") || id.contains("hardcore"))) return false;
+        return true;
+    }
+
+    private static ChoiceEvent pickWeightedEvent(List<ChoiceEvent> eligible, FateSavedData data) {
+        if (data.getPlayMode() != PlayMode.COOP) {
+            return eligible.get(RANDOM.nextInt(eligible.size()));
+        }
+        int weight = FateConfig.PERSONAL_CHOICE_WEIGHT.get();
+        if (weight <= 0 || weight >= 100) {
+            if (weight >= 100) {
+                List<ChoiceEvent> personal = new ArrayList<>();
+                for (ChoiceEvent e : eligible) if (e.getScope() == ChoiceScope.PERSONAL) personal.add(e);
+                if (!personal.isEmpty()) return personal.get(RANDOM.nextInt(personal.size()));
+            }
+            return eligible.get(RANDOM.nextInt(eligible.size()));
+        }
+        boolean wantPersonal = RANDOM.nextInt(100) < weight;
+        List<ChoiceEvent> preferred = new ArrayList<>();
+        List<ChoiceEvent> other = new ArrayList<>();
+        for (ChoiceEvent e : eligible) {
+            boolean isPersonal = e.getScope() == ChoiceScope.PERSONAL;
+            if (isPersonal == wantPersonal) preferred.add(e); else other.add(e);
+        }
+        List<ChoiceEvent> pool = !preferred.isEmpty() ? preferred : other;
+        return pool.get(RANDOM.nextInt(pool.size()));
+    }
+
+    private static List<String> pickOptionSubset(ChoiceEvent event, int count) {
+        List<String> all = new ArrayList<>();
+        for (ChoiceOption o : event.getOptions()) all.add(o.getId());
+        Collections.shuffle(all, RANDOM);
+        if (count >= all.size()) return all;
+        return new ArrayList<>(all.subList(0, Math.max(2, count)));
     }
 
     private static String getLastEventId(FateSavedData data) {
