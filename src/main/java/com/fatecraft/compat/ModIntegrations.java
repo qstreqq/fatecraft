@@ -18,6 +18,7 @@ public final class ModIntegrations {
     public static final String TACZ = "tacz";
     public static final String LRTAC = "lrtactical";
     public static final String PLASMO_VOICE = "plasmovoice";
+    public static final String SIMPLE_VOICE_CHAT = "voicechat";
     public static final String UPGRADER = "upgrader";
     public static final String TACZ_TWEAKS = "tacztweaks";
     public static final String YACL = "yet_another_config_lib_v3";
@@ -38,6 +39,7 @@ public final class ModIntegrations {
     public static boolean hasTacz() { return isLoaded(TACZ); }
     public static boolean hasLrTactical() { return isLoaded(LRTAC); }
     public static boolean hasPlasmoVoice() { return isLoaded(PLASMO_VOICE); }
+    public static boolean hasSimpleVoiceChat() { return isLoaded(SIMPLE_VOICE_CHAT); }
     public static boolean hasUpgrader() { return isLoaded(UPGRADER); }
     public static boolean hasTaczTweaks() { return isLoaded(TACZ_TWEAKS); }
     public static boolean hasYacl() { return isLoaded(YACL); }
@@ -50,6 +52,7 @@ public final class ModIntegrations {
         if (hasTacz()) out.add("TACZ");
         if (hasLrTactical()) out.add("LRTactical");
         if (hasPlasmoVoice()) out.add("Plasmo Voice");
+        if (hasSimpleVoiceChat()) out.add("Simple Voice Chat");
         if (hasUpgrader()) out.add("Upgrader");
         if (hasTaczTweaks()) out.add("TaCZ Tweaks");
         if (hasYacl()) out.add("YACL");

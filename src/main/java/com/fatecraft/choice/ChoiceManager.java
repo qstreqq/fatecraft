@@ -105,6 +105,9 @@ public final class ChoiceManager {
         if (data.isChoiceActive()) {
             int remaining = data.getVoteTicksRemaining() - 1;
             data.setVoteTicksRemaining(remaining);
+            if (remaining > 0 && remaining % 20 == 0) {
+                broadcastTimer(level, data, remaining / 20, true);
+            }
             if (remaining <= 0) {
                 resolveActiveChoice(level, null);
             }
@@ -113,6 +116,9 @@ public final class ChoiceManager {
 
         int ticks = data.getTicksUntilNextChoice() - 1;
         data.setTicksUntilNextChoice(ticks);
+        if (ticks > 0 && ticks % 20 == 0) {
+            broadcastTimer(level, data, ticks / 20, false);
+        }
         if (ticks <= 0) {
             triggerChoice(level, null);
         }
@@ -196,10 +202,17 @@ public final class ChoiceManager {
             String scopeLabel = (data.getPlayMode() == PlayMode.COOP && scope == ChoiceScope.PERSONAL)
                     ? " §b[личный выбор]"
                     : (data.getPlayMode() == PlayMode.COOP ? " §6[общее голосование]" : "");
-            Component announce = Component.literal("§5§l[Судьба] §d" + event.getTitle() + " §7— " + event.getDescription() + scopeLabel);
+            boolean legendary = event.getCategory() == ChoiceCategory.LEGENDARY || event.getCategory() == ChoiceCategory.MEGA;
+            Component announce = Component.literal((legendary ? "§6§l[!!! ЛЕГЕНДАРНАЯ СУДЬБА !!!] §e" : "§5§l[Судьба] §d") + event.getTitle() + " §7— " + event.getDescription() + scopeLabel);
             for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
                 p.displayClientMessage(announce, false);
-                p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 0.8f);
+                if (legendary) {
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, net.minecraft.sounds.SoundSource.MASTER, 0.6f, 1.2f);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.0f);
+                    p.displayClientMessage(Component.literal("§6§k!!§r §e§lСУДЬБА РЕШАЕТ ВСЁ §6§k!!"), true);
+                } else {
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 0.8f);
+                }
             }
         }
 
@@ -393,6 +406,27 @@ public final class ChoiceManager {
             if (counts[i] == max) winners.add(i);
         }
         return winners.get(RANDOM.nextInt(winners.size()));
+    }
+
+    private static void broadcastTimer(ServerLevel level, FateSavedData data, int secondsLeft, boolean activeChoice) {
+        String time = formatTime(secondsLeft);
+        String msg;
+        if (activeChoice) {
+            String kind = (data.getActiveScope() == ChoiceScope.PERSONAL && data.getPlayMode() == PlayMode.COOP) ? "личный выбор" : "голосование";
+            msg = "§5[WTFate] §d" + kind + " §fзакончится через: §e" + time;
+        } else {
+            msg = "§5[WTFate] §fСледующий выбор через: §e" + time;
+        }
+        Component c = Component.literal(msg);
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            p.displayClientMessage(c, true); // action bar
+        }
+    }
+
+    private static String formatTime(int totalSeconds) {
+        int m = Math.max(0, totalSeconds) / 60;
+        int s = Math.max(0, totalSeconds) % 60;
+        return String.format("%d:%02d", m, s);
     }
 
     private static void scheduleNext(ServerLevel level, FateSavedData data) {
