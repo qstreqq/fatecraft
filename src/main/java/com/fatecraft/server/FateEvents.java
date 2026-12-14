@@ -12,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraftforge.event.ServerChatEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.player.AdvancementEvent;
@@ -210,5 +211,16 @@ public class FateEvents {
             event.setCanceled(true);
             player.displayClientMessage(Component.literal("§c[WTFate] §fЛудоман-режим: ставить блоки нельзя."), true);
         }
+    }
+
+    @SubscribeEvent
+    public void onServerChat(ServerChatEvent event) {
+        ServerPlayer player = event.getPlayer();
+        if (player == null) return;
+        if (!SpeechChallengeManager.hasActive(player.getUUID())) return;
+        String msg = event.getRawText();
+        if (msg == null || msg.isBlank()) return;
+        // Allow chat as fallback (useful when STT/Plasmo is unavailable). Still literal match.
+        SpeechChallengeManager.onRecognizedText(player.serverLevel().getServer(), player.getUUID(), msg);
     }
 }

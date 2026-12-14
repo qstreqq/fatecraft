@@ -21,13 +21,18 @@ public final class SpeechChallengeManager {
     private SpeechChallengeManager() {}
 
     public static void initBridgeIfNeeded() {
-        if (bridgeInitialized) return;
-        bridgeInitialized = true;
+        if (PlasmoVoiceBridge.isHooked()) {
+            bridgeInitialized = true;
+            return;
+        }
         try {
             PlasmoVoiceBridge.tryInit();
         } catch (Throwable t) {
-            FateCraft.LOGGER.warn("[WTFate] Plasmo Voice speech bridge not initialized: {}", t.toString());
+            if (!bridgeInitialized) {
+                FateCraft.LOGGER.warn("[WTFate] Plasmo Voice speech bridge not initialized: {}", t.toString());
+            }
         }
+        bridgeInitialized = PlasmoVoiceBridge.isHooked();
     }
 
     public static void startChallenge(ServerPlayer player, String displayText, List<String> requiredKeywords,
@@ -38,11 +43,13 @@ public final class SpeechChallengeManager {
         ACTIVE.put(id, ch);
         VoskSpeechEngine.reset(id);
 
-        player.displayClientMessage(Component.literal("§d[WTFate] §fГолосовое испытание! Скажи в голосовой чат:"), false);
+        player.displayClientMessage(Component.literal("§d[WTFate] §fГолосовое испытание! Скажи фразу:"), false);
         player.displayClientMessage(Component.literal("§e» §6" + displayText), false);
-        player.displayClientMessage(Component.literal("§7(Я слушаю твой голос. Скажи фразу вслух — засчитаю автоматически.)"), false);
-        if (!VoskSpeechEngine.isReady()) {
-            player.displayClientMessage(Component.literal("§7(Модель распознавания ещё не готова — если авто-детект не сработает, админ может подтвердить /fatecraft voiceok <ник>)"), false);
+        if (VoskSpeechEngine.isReady() && PlasmoVoiceBridge.isHooked()) {
+            player.displayClientMessage(Component.literal("§7(Слушаю голос через Plasmo Voice. Можно также написать фразу в чат.)"), false);
+        } else {
+            player.displayClientMessage(Component.literal("§7(Авто-распознавание голоса пока не готово — §eнапиши фразу в чат§7, и я засчитаю.)"), false);
+            player.displayClientMessage(Component.literal("§8(Админ может подтвердить вручную: /fatecraft voiceok <ник>)"), false);
         }
     }
 
@@ -140,5 +147,12 @@ public final class SpeechChallengeManager {
         Thread t = new Thread(() -> VoskSpeechEngine.ensureModel(configDir), "wtfate-vosk-init");
         t.setDaemon(true);
         t.start();
+    }
+
+    public static String getStatus() {
+        return "VoskReady=" + VoskSpeechEngine.isReady()
+                + ", PlasmoHooked=" + PlasmoVoiceBridge.isHooked()
+                + ", PlasmoPresent=" + PlasmoVoiceBridge.isPlasmoPresent()
+                + ", ActiveChallenges=" + ACTIVE.size();
     }
 }

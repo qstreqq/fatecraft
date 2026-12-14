@@ -124,6 +124,17 @@ public final class FateCommands {
                                         })
                                 )
                         )
+                        .then(Commands.literal("voicestatus")
+                                .requires(src -> src.hasPermission(2))
+                                .executes(ctx -> {
+                                    com.fatecraft.voice.SpeechChallengeManager.initBridgeIfNeeded();
+                                    String s = com.fatecraft.voice.SpeechChallengeManager.getStatus();
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fVoice: " + s), false);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§7Если VoskReady=false — положи Vosk jar+модель или используй чат-фоллбек (напиши фразу в чат)."), false);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§7Если PlasmoHooked=false — авто-слух из Plasmo недоступен, но чат/voiceok работают."), false);
+                                    return 1;
+                                })
+                        )
                         .then(Commands.literal("voiceok")
                                 .requires(src -> src.hasPermission(2))
                                 .then(Commands.argument("player", StringArgumentType.word())
@@ -163,7 +174,7 @@ public final class FateCommands {
                                 )
                         )
                         .executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode <classic|adventure|chaos> [solo|coop] | setup | reset | chronicle | storm <count> [sec] | streamer <on|off> | voiceok <player> | donkey <player>"), false);
+                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode <classic|adventure|chaos> [solo|coop] | setup | reset | chronicle | storm <count> [sec] | streamer <on|off> | voicestatus | voiceok <player> | donkey <player>"), false);
                             return 1;
                         })
         );

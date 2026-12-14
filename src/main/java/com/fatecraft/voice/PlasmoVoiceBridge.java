@@ -12,25 +12,32 @@ import java.util.function.BiConsumer;
  *
  * Goal: capture player voice audio and feed PCM into VoskSpeechEngine for literal speech detection.
  *
- * Plasmo Voice 2.x has a server API (su.plo.voice.api...). Because API versions differ across modpacks,
- * this bridge tries multiple hook strategies:
- *  1) Register a server addon and subscribe to PlayerSpeakEvent / ServerActivation events (reflection).
- *  2) If unavailable, no-op (challenges can still be force-completed by admin command).
- *
- * NOTE: This is intentionally defensive; it must never crash the server when Plasmo API differs.
+ * This is intentionally defensive; it must never crash the server when Plasmo API differs.
  */
 public final class PlasmoVoiceBridge {
-    private static volatile boolean initialized = false;
+    private static volatile boolean hookAttempted = false;
+    private static volatile boolean hooked = false;
+    private static volatile boolean plasmoPresent = false;
 
     private PlasmoVoiceBridge() {}
 
-    public static void tryInit() {
-        if (initialized) return;
-        initialized = true;
-
+    public static synchronized void tryInit() {
+        if (hooked) return;
+        // allow retries if previous attempt couldn't hook (server instance may appear later)
         try {
-            // Check if Plasmo Voice server API is present
-            Class<?> pvServerClass = Class.forName("su.plo.voice.api.server.PlasmoVoiceServer");
+            Class<?> pvServerClass;
+            try {
+                pvServerClass = Class.forName("su.plo.voice.api.server.PlasmoVoiceServer");
+                plasmoPresent = true;
+            } catch (ClassNotFoundException e) {
+                plasmoPresent = false;
+                if (!hookAttempted) {
+                    FateCraft.LOGGER.info("[WTFate] Plasmo Voice API not present; speech literal-detect bridge disabled.");
+                }
+                hookAttempted = true;
+                return;
+            }
+
             Object serverInstance = null;
             try {
                 Method getInstance = pvServerClass.getMethod("getInstance");
@@ -39,7 +46,10 @@ public final class PlasmoVoiceBridge {
                 // some versions expose differently
             }
             if (serverInstance == null) {
-                FateCraft.LOGGER.info("[WTFate] Plasmo Voice API found but server instance not available yet; speech bridge will stay passive.");
+                if (!hookAttempted) {
+                    FateCraft.LOGGER.info("[WTFate] Plasmo Voice API found but server instance not available yet; will retry.");
+                }
+                hookAttempted = true;
                 return;
             }
 
@@ -50,34 +60,47 @@ public final class PlasmoVoiceBridge {
             } catch (Throwable ignored) {}
 
             if (eventBus == null) {
-                FateCraft.LOGGER.info("[WTFate] Plasmo Voice event bus not accessible; speech bridge passive.");
+                if (!hookAttempted) {
+                    FateCraft.LOGGER.info("[WTFate] Plasmo Voice event bus not accessible; will retry.");
+                }
+                hookAttempted = true;
                 return;
             }
 
-            // Try to subscribe to PlayerSpeakEvent (common in PV 2.1.x)
-            boolean hooked = tryHookPlayerSpeakEvent(eventBus);
-            if (!hooked) {
-                hooked = tryHookGenericSpeakEvents(eventBus);
+            boolean ok = tryHookPlayerSpeakEvent(eventBus);
+            if (!ok) {
+                ok = tryHookGenericSpeakEvents(eventBus);
             }
+
+            hooked = ok;
+            hookAttempted = true;
 
             if (hooked) {
                 FateCraft.LOGGER.info("[WTFate] Plasmo Voice speech bridge hooked (literal STT enabled when model is ready).");
             } else {
                 FateCraft.LOGGER.warn("[WTFate] Plasmo Voice detected but no compatible speech event hook found. " +
-                        "Voice challenges will require /fatecraft voiceok <player> confirmation.");
+                        "Voice challenges will require chat fallback or /fatecraft voiceok <player>.");
             }
-        } catch (ClassNotFoundException e) {
-            FateCraft.LOGGER.info("[WTFate] Plasmo Voice API not present; speech literal-detect bridge disabled.");
         } catch (Throwable t) {
+            hookAttempted = true;
             FateCraft.LOGGER.warn("[WTFate] Failed to init Plasmo Voice bridge: {}", t.toString());
         }
+    }
+
+    public static boolean isHooked() {
+        return hooked;
+    }
+
+    public static boolean isPlasmoPresent() {
+        return plasmoPresent;
     }
 
     private static boolean tryHookPlayerSpeakEvent(Object eventBus) {
         String[] candidates = new String[] {
                 "su.plo.voice.api.server.event.audio.source.PlayerSpeakEvent",
                 "su.plo.voice.api.server.event.audio.capture.PlayerSpeakEvent",
-                "su.plo.voice.api.server.event.connection.UdpClientSpeechEvent"
+                "su.plo.voice.api.server.event.connection.UdpClientSpeechEvent",
+                "su.plo.voice.api.server.event.audio.source.PlayerSpeakEndEvent"
         };
         for (String cn : candidates) {
             try {
@@ -91,15 +114,15 @@ public final class PlasmoVoiceBridge {
     }
 
     private static boolean tryHookGenericSpeakEvents(Object eventBus) {
-        // As a last resort, scan declared methods on eventBus for "register" and try common names.
+        // As a last resort, scan methods for register-like signatures and try known names.
         return false;
     }
 
-    @SuppressWarnings({"unchecked", "rawtypes"})
+    @SuppressWarnings({ "unchecked", "rawtypes" })
     private static void subscribe(Object eventBus, Class<?> eventClass, BiConsumer<Object, Object> handler) throws Exception {
         // Try EventBus#register(Class, Consumer) / register(Class, EventPriority, Consumer) etc.
         for (Method m : eventBus.getClass().getMethods()) {
-            if (!m.getName().equals("register")) continue;
+            if (!m.getName().equals("register") && !m.getName().equals("subscribe")) continue;
             Class<?>[] p = m.getParameterTypes();
             try {
                 if (p.length == 2 && p[0] == Class.class && java.util.function.Consumer.class.isAssignableFrom(p[1])) {
@@ -107,21 +130,24 @@ public final class PlasmoVoiceBridge {
                     m.invoke(eventBus, eventClass, consumer);
                     return;
                 }
-                if (p.length == 3 && p[0] == Class.class && p[2] == java.util.function.Consumer.class) {
+                if (p.length == 3 && p[0] == Class.class && java.util.function.Consumer.class.isAssignableFrom(p[2])) {
                     // (Class, priority, Consumer)
                     Object priority = p[1].isEnum() ? p[1].getEnumConstants()[0] : null;
                     java.util.function.Consumer consumer = (java.util.function.Consumer) (obj) -> handler.accept(null, obj);
                     m.invoke(eventBus, eventClass, priority, consumer);
                     return;
                 }
+                if (p.length == 1 && java.util.function.Consumer.class.isAssignableFrom(p[0])) {
+                    // unlikely, but try
+                    continue;
+                }
             } catch (Throwable ignored) {}
         }
-        throw new NoSuchMethodException("No compatible EventBus.register(...) found");
+        throw new NoSuchMethodException("No compatible EventBus.register(...) found for " + eventClass.getName());
     }
 
     private static void handleSpeakEvent(Object event) {
         try {
-            // Try to get player UUID
             UUID playerId = extractPlayerId(event);
             if (playerId == null) return;
 
@@ -135,7 +161,6 @@ public final class PlasmoVoiceBridge {
                 final MinecraftServer srv = server;
                 final UUID pid = playerId;
                 final byte[] audio = pcm;
-                // process on server thread
                 srv.execute(() -> SpeechChallengeManager.onPcmAudio(srv, pid, audio));
             }
         } catch (Throwable t) {
@@ -145,10 +170,9 @@ public final class PlasmoVoiceBridge {
 
     private static UUID extractPlayerId(Object event) {
         try {
-            // event.getPlayer().getInstance().getUUID() or event.getPlayer().getUuid()
             Object player = invokeAny(event, "getPlayer", "getVoicePlayer");
             if (player == null) return null;
-            Object uuid = invokeAny(player, "getUuid", "getUUID");
+            Object uuid = invokeAny(player, "getUuid", "getUUID", "getId");
             if (uuid instanceof UUID) return (UUID) uuid;
             // Some APIs wrap Minecraft player
             Object mc = invokeAny(player, "getInstance", "getPlayer", "getServerPlayer");
@@ -157,13 +181,13 @@ public final class PlasmoVoiceBridge {
                 Object u2 = invokeAny(mc, "getUUID", "getUuid");
                 if (u2 instanceof UUID) return (UUID) u2;
             }
+            // try gameProfile / name-based resolution later (not ideal)
         } catch (Throwable ignored) {}
         return null;
     }
 
     private static MinecraftServer extractServer() {
         try {
-            // Best effort: use current server from Forge
             return net.minecraftforge.server.ServerLifecycleHooks.getCurrentServer();
         } catch (Throwable ignored) {
             return null;
@@ -173,19 +197,14 @@ public final class PlasmoVoiceBridge {
     private static byte[] extractPcm(Object event) {
         try {
             // Try direct methods
-            Object bytes = invokeAny(event, "getBytes", "getAudio", "getDecoded", "getPcm", "getSamples");
+            Object bytes = invokeAny(event, "getBytes", "getAudio", "getDecoded", "getPcm", "getSamples", "getDecodedSamples", "getMonoSamples");
             if (bytes instanceof byte[]) return (byte[]) bytes;
             if (bytes instanceof short[]) return shortsToBytesLE((short[]) bytes);
 
-            // Try packet.getData() (opus/encoded) - cannot decode without opus; skip
-            Object packet = invokeAny(event, "getPacket");
-            if (packet != null) {
-                Object data = invokeAny(packet, "getData", "getBytes");
-                if (data instanceof byte[]) {
-                    // Could be opus-encoded; only use if event also exposes decoder. Skip to be safe.
-                    return null;
-                }
-            }
+            // Sometimes event has decoder/decode() methods
+            Object decoded = invokeAny(event, "decode", "getDecodedData");
+            if (decoded instanceof byte[]) return (byte[]) decoded;
+            if (decoded instanceof short[]) return shortsToBytesLE((short[]) decoded);
         } catch (Throwable ignored) {}
         return null;
     }
