@@ -13,5 +13,7 @@ public enum ChoiceCategory {
     INVENTORY,
     TELEPORT,
     MEGA,
-    PLAYER
+    PLAYER,
+    MOBS,
+    MEME
 }

@@ -47,7 +47,7 @@ public final class MoreChaosChoices {
                 opt("clown", "Сделать клоуна", "Случайный игрок становится маленьким, громким и очень заметным.", ChoiceRarity.UNCOMMON, ctx -> {
                     ServerPlayer p = ctx.randomPlayer();
                     if (p == null) return;
-                    com.fatecraft.body.BodyModifierManager.setBodyMode(p, com.fatecraft.body.BodyModifierManager.Mode.TINY, 20 * 120);
+                    com.fatecraft.body.BodyModifierManager.apply(ctx.level(), p, com.fatecraft.body.BodyModifierManager.BodyMod.TINY, 120);
                     p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20 * 120, 0));
                     p.addEffect(new MobEffectInstance(MobEffects.JUMP, 20 * 120, 2));
                     give(ctx, p, new ItemStack(Items.SLIME_BALL, 16));
