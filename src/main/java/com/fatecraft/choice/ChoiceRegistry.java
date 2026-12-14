@@ -498,7 +498,7 @@ public final class ChoiceRegistry {
                                     for (ServerPlayer p : ctx.players()) {
                                         p.setHealth(p.getMaxHealth());
                                         p.getFoodData().setFoodLevel(20);
-                                        p.getFoodData().setSaturationLevel(10f);
+                                        p.getFoodData().setSaturation(10f);
                                         p.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 20 * 60 * 5, 1));
                                     }
                                     broadcast(ctx, "Судьба подарила второе дыхание.");
@@ -593,7 +593,7 @@ public final class ChoiceRegistry {
                                     for (ServerPlayer p : ctx.players()) {
                                         p.setHealth(p.getMaxHealth());
                                         p.getFoodData().setFoodLevel(20);
-                                        p.getFoodData().setSaturationLevel(8f);
+                                        p.getFoodData().setSaturation(8f);
                                     }
                                     broadcast(ctx, "Вы выбрали выживание. Иногда это самый дерзкий выбор.");
                                 }
