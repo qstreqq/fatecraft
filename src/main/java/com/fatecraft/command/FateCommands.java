@@ -167,6 +167,7 @@ public final class FateCommands {
                             return 1;
                         })
         );
+    }
 
     private static int showChronicle(CommandSourceStack source) {
         ServerLevel level = source.getLevel();
@@ -190,6 +191,5 @@ public final class FateCommands {
         }
         source.sendSuccess(() -> Component.literal("§8Используй /fatecraft status для текущего состояния."), false);
         return 1;
-    }
     }
 }
