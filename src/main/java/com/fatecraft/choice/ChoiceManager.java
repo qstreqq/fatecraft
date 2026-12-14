@@ -516,33 +516,127 @@ public final class ChoiceManager {
     private static void runDelayedEvent(ServerLevel level, FateSavedData data, String id) {
         MinecraftServer server = level.getServer();
         List<ServerPlayer> players = new ArrayList<>(server.getPlayerList().getPlayers());
-        if (id.equals("contract_debt")) {
-            Component msg = Component.literal("§4§l[Судьба] §cКоллектор пришёл за долгом по контракту!");
-            for (ServerPlayer p : players) {
-                p.displayClientMessage(msg, false);
-                p.playNotifySound(net.minecraft.sounds.SoundEvents.WITHER_SPAWN, net.minecraft.sounds.SoundSource.MASTER, 0.5f, 1.2f);
+        if (players.isEmpty()) return;
+
+        switch (id) {
+            case "contract_debt" -> {
+                Component msg = Component.literal("§4§l[Судьба] §cКоллектор пришёл за долгом по контракту!");
+                for (ServerPlayer p : players) {
+                    p.displayClientMessage(msg, false);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.WITHER_SPAWN, net.minecraft.sounds.SoundSource.MASTER, 0.5f, 1.2f);
+                }
+                for (ServerPlayer p : players) {
+                    for (int i = 0; i < 3; i++) {
+                        var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
+                        if (zombie != null) {
+                            var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(RANDOM.nextInt(6) - 3, 0, RANDOM.nextInt(6) - 3));
+                            zombie.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, RANDOM.nextFloat() * 360f, 0);
+                            zombie.setCustomName(Component.literal("Коллектор"));
+                            level.addFreshEntity(zombie);
+                        }
+                    }
+                }
+                broadcast(level, "§7Долг возвращён. Надеюсь, оно того стоило...");
             }
-            // spawn a small wave
-            ChoiceContext ctx = new ChoiceContext(server, level, players, data, RANDOM);
-            // manually spawn some mobs
-            for (ServerPlayer p : players) {
-                for (int i = 0; i < 3; i++) {
-                    var zombie = net.minecraft.world.entity.EntityType.ZOMBIE.create(level);
-                    if (zombie != null) {
-                        var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(RANDOM.nextInt(6) - 3, 0, RANDOM.nextInt(6) - 3));
-                        zombie.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, RANDOM.nextFloat() * 360f, 0);
-                        zombie.setCustomName(Component.literal("Коллектор"));
-                        level.addFreshEntity(zombie);
+            case "chicken_revenge" -> {
+                broadcast(level, "§e[Судьба] §fКуриная месть настала. Они помнят всё.");
+                for (ServerPlayer p : players) {
+                    for (int i = 0; i < 8; i++) {
+                        var chicken = net.minecraft.world.entity.EntityType.CHICKEN.create(level);
+                        if (chicken != null) {
+                            var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(RANDOM.nextInt(6) - 3, 0, RANDOM.nextInt(6) - 3));
+                            chicken.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, RANDOM.nextFloat() * 360f, 0);
+                            chicken.setCustomName(Component.literal("Мститель"));
+                            level.addFreshEntity(chicken);
+                        }
+                    }
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.CHICKEN_HURT, net.minecraft.sounds.SoundSource.MASTER, 1.0f, 0.8f);
+                }
+            }
+            case "lucky_rain" -> {
+                broadcast(level, "§a[Судьба] §fОтложенная награда! С неба падает лут.");
+                for (ServerPlayer p : players) {
+                    level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX(), p.getY() + 10, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND, 1)));
+                    level.addFreshEntity(new net.minecraft.world.entity.item.ItemEntity(level, p.getX() + 0.5, p.getY() + 11, p.getZ(), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_APPLE, 1)));
+                    p.giveExperiencePoints(80);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.2f);
+                }
+            }
+            case "meteor_echo" -> {
+                broadcast(level, "§c[Судьба] §fЭхо метеорита! Последний удар.");
+                for (ServerPlayer p : players) {
+                    var tnt = net.minecraft.world.entity.EntityType.TNT.create(level);
+                    if (tnt != null) {
+                        tnt.moveTo(p.getX() + (RANDOM.nextInt(5) - 2), p.getY() + 12, p.getZ() + (RANDOM.nextInt(5) - 2));
+                        tnt.setFuse(60);
+                        level.addFreshEntity(tnt);
+                    }
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.TNT_PRIMED, net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.0f);
+                }
+            }
+            case "second_wave" -> {
+                broadcast(level, "§c[Судьба] §fВторая волна! Ты думал, это всё?");
+                for (ServerPlayer p : players) {
+                    for (int i = 0; i < 2; i++) {
+                        var mob = net.minecraft.world.entity.EntityType.HUSK.create(level);
+                        if (mob != null) {
+                            var pos = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset(RANDOM.nextInt(8) - 4, 0, RANDOM.nextInt(8) - 4));
+                            mob.moveTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, RANDOM.nextFloat() * 360f, 0);
+                            mob.setCustomName(Component.literal("Вторая волна"));
+                            level.addFreshEntity(mob);
+                        }
+                    }
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.GOAT_HORN_SOUND_VARIANTS.get(2).value(), net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.0f);
+                }
+            }
+            case "curse_echo" -> {
+                broadcast(level, "§5[Судьба] §fПроклятое эхо возвращается...");
+                for (ServerPlayer p : players) {
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.DARKNESS, 20 * 10, 0));
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 20 * 15, 0));
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.AMBIENT_CAVE.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 0.7f);
+                }
+            }
+            case "blessing_echo" -> {
+                broadcast(level, "§a[Судьба] §fЭхо благословения! Судьба не забыла.");
+                for (ServerPlayer p : players) {
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 20 * 10, 1));
+                    p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.ABSORPTION, 20 * 60, 1));
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.PLAYER_LEVELUP, net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.4f);
+                }
+            }
+            case "random_chaos_echo" -> {
+                broadcast(level, "§d[Судьба] §fЦепочка судьбы сработала: случайное эхо!");
+                for (ServerPlayer p : players) {
+                    int roll = RANDOM.nextInt(4);
+                    switch (roll) {
+                        case 0 -> {
+                            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.LEVITATION, 20 * 4, 0));
+                            p.displayClientMessage(Component.literal("§dЭхо: подлёт!"), false);
+                        }
+                        case 1 -> {
+                            p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 4));
+                            p.displayClientMessage(Component.literal("§dЭхо: еда!"), false);
+                        }
+                        case 2 -> {
+                            var slime = net.minecraft.world.entity.EntityType.SLIME.create(level);
+                            if (slime != null) {
+                                slime.moveTo(p.getX(), p.getY() + 1, p.getZ(), 0, 0);
+                                slime.setSize(2, true);
+                                level.addFreshEntity(slime);
+                            }
+                            p.displayClientMessage(Component.literal("§dЭхо: слизень!"), false);
+                        }
+                        default -> {
+                            p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SPEED, 20 * 30, 2));
+                            p.displayClientMessage(Component.literal("§dЭхо: СКОРОСТЬ!"), false);
+                        }
                     }
                 }
             }
-            for (ServerPlayer p : players) {
-                p.displayClientMessage(Component.literal("§7Долг возвращён. Надеюсь, оно того стоило..."), false);
-            }
-            return;
+            default -> FateCraft.LOGGER.info("Unknown delayed event: {}", id);
         }
-
-        FateCraft.LOGGER.info("Unknown delayed event: {}", id);
+        data.addHistory("[цепочка] " + id);
     }
 
     public static void reset(ServerLevel level) {

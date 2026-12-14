@@ -173,6 +173,16 @@ public final class FateCommands {
         ServerLevel level = source.getLevel();
         FateSavedData data = FateSavedData.get(level);
         java.util.List<String> history = data.getHistory();
+        if (source.getEntity() instanceof ServerPlayer player) {
+            com.fatecraft.network.NetworkHandler.sendToPlayer(player, new com.fatecraft.network.S2COpenChroniclePacket(history));
+            // also send a short chat hint
+            if (history.isEmpty()) {
+                source.sendSuccess(() -> Component.literal("§5§l[Хроника мира] §7Пока тихо... Судьба ещё не вмешивалась."), false);
+            } else {
+                source.sendSuccess(() -> Component.literal("§5§l[Хроника мира] §fОткрыта хроника (" + history.size() + " записей)."), false);
+            }
+            return 1;
+        }
         if (history.isEmpty()) {
             source.sendSuccess(() -> Component.literal("§5§l[Хроника мира] §7Пока тихо... Судьба ещё не вмешивалась."), false);
             return 1;

@@ -942,6 +942,7 @@ public final class ChoiceRegistry {
         MemeModeChoices.registerAll();
         ChaosFunChoices.registerAll();
         MoreChaosChoices.registerAll();
+        ChainChoices.registerAll();
     }
 
     public static List<ChoiceEvent> getEvents() {

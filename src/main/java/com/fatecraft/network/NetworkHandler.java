@@ -69,6 +69,12 @@ public final class NetworkHandler {
                 .decoder(S2CPlayerStatePacket::new)
                 .consumerMainThread(S2CPlayerStatePacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(S2COpenChroniclePacket.class, index++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(S2COpenChroniclePacket::encode)
+                .decoder(S2COpenChroniclePacket::new)
+                .consumerMainThread(S2COpenChroniclePacket::handle)
+                .add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object msg) {
