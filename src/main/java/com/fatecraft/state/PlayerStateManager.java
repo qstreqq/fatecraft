@@ -3,6 +3,7 @@ package com.fatecraft.state;
 import com.fatecraft.FateCraft;
 import com.fatecraft.network.NetworkHandler;
 import com.fatecraft.network.S2CPlayerStatePacket;
+import com.fatecraft.sound.ModSounds;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -59,7 +60,7 @@ public final class PlayerStateManager {
                 player.displayClientMessage(Component.literal("§b[WTFate] §fBHOP MODE ON. Доставай нож и прыгай."), false);
                 giveKnife(player);
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, durationSeconds * 20, 1));
-                level.playSound(null, player.blockPosition(), SoundEvents.MUSIC_DISC_PIGSTEP, SoundSource.PLAYERS, 0.7f, 1.0f);
+                playBhopSound(level, player);
             }
             case BOGATYR_HUNT -> {
                 player.displayClientMessage(Component.literal("§c[WTFate] §fЗа тобой выехали три богатыря!"), false);
@@ -101,7 +102,7 @@ public final class PlayerStateManager {
                 // keep speed and occasional "music" pulse
                 player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 40, 1, false, false, true));
                 if (now % 200 == 0) {
-                    player.serverLevel().playSound(null, player.blockPosition(), SoundEvents.MUSIC_DISC_PIGSTEP, SoundSource.PLAYERS, 0.5f, 1.0f);
+                    playBhopSound(player.serverLevel(), player);
                 }
             } else if (a.mode == Mode.ADHD) {
                 if (now % 100 == 0) {
@@ -197,6 +198,17 @@ public final class PlayerStateManager {
             ids.add(mob.getUUID());
         }
         BOGATYRS.put(player.getUUID(), ids);
+    }
+
+    private static void playBhopSound(ServerLevel level, ServerPlayer player) {
+        try {
+            if (ModSounds.BHOP != null && ModSounds.BHOP.isPresent()) {
+                level.playSound(null, player.blockPosition(), ModSounds.BHOP.get(), SoundSource.PLAYERS, 0.8f, 1.0f);
+                return;
+            }
+        } catch (Throwable ignored) {}
+        // Fallback if custom ogg is missing
+        level.playSound(null, player.blockPosition(), SoundEvents.MUSIC_DISC_PIGSTEP, SoundSource.PLAYERS, 0.5f, 1.0f);
     }
 
     private static void tickBogatyrs(ServerLevel level, ServerPlayer player) {

@@ -216,6 +216,23 @@ public class FateSavedData extends SavedData {
         return Collections.unmodifiableList(history);
     }
 
+    public int getBurstChoicesRemaining() { return burstChoicesRemaining; }
+    public void setBurstChoicesRemaining(int v) { this.burstChoicesRemaining = Math.max(0, v); setDirty(); }
+    public int getBurstIntervalTicks() { return burstIntervalTicks; }
+    public void setBurstIntervalTicks(int v) { this.burstIntervalTicks = Math.max(20, v); setDirty(); }
+    public void startBurst(int count, int intervalSeconds) {
+        this.burstChoicesRemaining = Math.max(0, count);
+        this.burstIntervalTicks = Math.max(20, intervalSeconds * 20);
+        this.ticksUntilNextChoice = Math.min(this.ticksUntilNextChoice, this.burstIntervalTicks);
+        setDirty();
+    }
+    public void consumeBurstChoice() {
+        if (this.burstChoicesRemaining > 0) {
+            this.burstChoicesRemaining--;
+            setDirty();
+        }
+    }
+
     public void scheduleDelayedEvent(String id, int ticks) {
         delayedEvents.add(new DelayedEvent(id, ticks));
         setDirty();
@@ -233,6 +250,7 @@ public class FateSavedData extends SavedData {
     public void resetRuntimeState() {
         clearChoice();
         delayedEvents.clear();
+        burstChoicesRemaining = 0;
         history.clear();
         ticksUntilNextChoice = 20 * 120;
         setDirty();

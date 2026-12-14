@@ -1,6 +1,7 @@
 package com.fatecraft.choice;
 
 import com.fatecraft.core.FateMode;
+import com.fatecraft.choice.ChoiceManager;
 import com.fatecraft.state.PlayerStateManager;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -143,6 +144,62 @@ public final class MemeModeChoices {
                             ctx.broadcast("§a[WTFate] §fГлубокий вдох... выдох...");
                         })
                 ), ChoiceScope.PERSONAL));
+
+        // ===== Choice storms / rapid-fire =====
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "storm_10_choices", "ШТОРМ СУДЬБЫ: 10 выборов", "Судьба вошла во вкус. 10 выборов подряд. Без передышки.",
+                ChoiceCategory.MEGA, FateMode.ADVENTURE, 0, List.of(
+                        new ChoiceOption("storm_10", "ПРИНЯТЬ ШТОРМ", "Запускает 10 быстрых выборов подряд.", ChoiceRarity.LEGENDARY, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 10, 20);
+                            ctx.broadcast("§5§l[WTFate] §d10 выборов подряд! Держитесь.");
+                        }),
+                        new ChoiceOption("storm_5", "Помягче: 5", "Только 5 быстрых выборов.", ChoiceRarity.RARE, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 5, 25);
+                            ctx.broadcast("§d[WTFate] §fЛадно, только 5 выборов подряд.");
+                        })
+                ), ChoiceScope.GLOBAL));
+
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "storm_3_choices", "Мини-шторм", "Судьба разогревается: 3 выбора подряд.",
+                ChoiceCategory.CHAOS, FateMode.CLASSIC, 0, List.of(
+                        new ChoiceOption("storm_3", "Давай 3", "3 быстрых выбора подряд.", ChoiceRarity.UNCOMMON, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 3, 20);
+                            ctx.broadcast("§d[WTFate] §fМини-шторм: 3 выбора подряд!");
+                        }),
+                        new ChoiceOption("storm_1", "Один и хватит", "Просто дать всем маленький подарок.", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) p.addItem(new ItemStack(Items.COOKIE, 2));
+                            ctx.broadcast("§7[WTFate] §fШторм отменён. Печеньки вместо хаоса.");
+                        })
+                ), ChoiceScope.GLOBAL));
+
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "storm_7_cursed", "Проклятый марафон", "7 выборов подряд. Это уже личное.",
+                ChoiceCategory.MEGA, FateMode.CHAOS, 0, List.of(
+                        new ChoiceOption("storm_7", "7 выборов", "Запускает 7 быстрых выборов подряд (каждые ~15 сек).", ChoiceRarity.LEGENDARY, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 7, 15);
+                            ctx.broadcast("§4[WTFate] §cПроклятый марафон: 7 выборов подряд!");
+                        }),
+                        new ChoiceOption("storm_10_insane", "Сразу 10!", "Ты сам попросил. 10 выборов каждые 15 секунд.", ChoiceRarity.LEGENDARY, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 10, 15);
+                            ctx.broadcast("§4[WTFate] §cБЕЗУМИЕ: 10 выборов каждые 15 секунд!");
+                        })
+                ), ChoiceScope.GLOBAL));
+
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "storm_chaos_combo", "Комбо судьбы", "Выборы + режимы + хаос. Всё сразу.",
+                ChoiceCategory.MEGA, FateMode.CHAOS, 0, List.of(
+                        new ChoiceOption("combo_storm_bogatyrs", "Богатыри + шторм", "5 быстрых выборов и случайному игроку — богатырей.", ChoiceRarity.LEGENDARY, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 5, 20);
+                            ServerPlayer t = ctx.randomPlayer();
+                            if (t != null) PlayerStateManager.setMode(t.serverLevel(), t, PlayerStateManager.Mode.BOGATYR_HUNT, 60);
+                            ctx.broadcast("§c[WTFate] §fКомбо: шторм выборов + богатыри!");
+                        }),
+                        new ChoiceOption("combo_storm_bhop", "BHOP + шторм", "5 быстрых выборов и всем BHOP.", ChoiceRarity.LEGENDARY, ctx -> {
+                            ChoiceManager.startBurst(ctx.level(), 5, 20);
+                            for (ServerPlayer p : ctx.players()) PlayerStateManager.setMode(p.serverLevel(), p, PlayerStateManager.Mode.BHOP, 45);
+                            ctx.broadcast("§b[WTFate] §fКомбо: BHOP + шторм выборов!");
+                        })
+                ), ChoiceScope.GLOBAL));
     }
 
     private static void reg(ChoiceScope scope, ChoiceEvent event) {

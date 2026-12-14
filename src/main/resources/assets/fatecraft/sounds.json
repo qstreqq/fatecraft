@@ -1,0 +1,11 @@
+{
+  "bhop": {
+    "subtitle": "Bhop mode music",
+    "sounds": [
+      {
+        "name": "fatecraft:bhop",
+        "stream": true
+      }
+    ]
+  }
+}

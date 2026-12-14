@@ -40,15 +40,15 @@ public class FateConfig {
         BUILDER.push("timing");
         CLASSIC_INTERVAL_SECONDS = BUILDER
                 .comment("Base interval between choices in Classic mode (seconds). Actual interval is randomized around this value when randomizeIntervals=true.")
-                .defineInRange("classicIntervalSeconds", 480, 20, 3600);
+                .defineInRange("classicIntervalSeconds", 180, 20, 3600);
 
         ADVENTURE_INTERVAL_SECONDS = BUILDER
                 .comment("Base interval between choices in Adventure mode (seconds).")
-                .defineInRange("adventureIntervalSeconds", 300, 15, 3600);
+                .defineInRange("adventureIntervalSeconds", 120, 15, 3600);
 
         CHAOS_INTERVAL_SECONDS = BUILDER
                 .comment("Base interval between choices in Chaos mode (seconds).")
-                .defineInRange("chaosIntervalSeconds", 150, 10, 3600);
+                .defineInRange("chaosIntervalSeconds", 60, 10, 3600);
 
         VOTE_DURATION_SECONDS = BUILDER
                 .comment("How long players have to vote/choose (seconds).")
@@ -56,7 +56,7 @@ public class FateConfig {
 
         FIRST_CHOICE_DELAY_SECONDS = BUILDER
                 .comment("Delay before the first choice after a world starts (seconds).")
-                .defineInRange("firstChoiceDelaySeconds", 120, 10, 3600);
+                .defineInRange("firstChoiceDelaySeconds", 45, 10, 3600);
 
         RANDOMIZE_INTERVALS = BUILDER
                 .comment("Randomize interval between choices (recommended for chaos/fun).")

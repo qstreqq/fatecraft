@@ -4,6 +4,7 @@ import com.fatecraft.command.FateCommands;
 import com.fatecraft.config.FateConfig;
 import com.fatecraft.network.NetworkHandler;
 import com.fatecraft.server.FateEvents;
+import com.fatecraft.sound.ModSounds;
 import com.mojang.logging.LogUtils;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.RegisterCommandsEvent;
@@ -25,6 +26,7 @@ public class FateCraft {
         modEventBus.addListener(this::commonSetup);
 
         ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, FateConfig.SPEC);
+        ModSounds.SOUND_EVENTS.register(modEventBus);
 
         MinecraftForge.EVENT_BUS.register(new FateEvents());
         MinecraftForge.EVENT_BUS.addListener(this::onRegisterCommands);

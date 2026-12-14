@@ -431,6 +431,19 @@ public final class ChoiceManager {
     }
 
     private static void scheduleNext(ServerLevel level, FateSavedData data) {
+        // Burst mode: rapid-fire choices ("10 choices in a row" etc.)
+        if (data.getBurstChoicesRemaining() > 0) {
+            data.consumeBurstChoice();
+            int interval = Math.max(20 * 5, data.getBurstIntervalTicks());
+            data.setTicksUntilNextChoice(interval);
+            if (data.getBurstChoicesRemaining() > 0) {
+                broadcast(level, "§d[WTFate] §fШторм судьбы продолжается! Осталось быстрых выборов: §e" + data.getBurstChoicesRemaining());
+            } else {
+                broadcast(level, "§d[WTFate] §fШторм судьбы закончился. Передохните... ненадолго.");
+            }
+            return;
+        }
+
         int baseSeconds = data.getFateMode().getIntervalSeconds();
         int seconds = baseSeconds;
         if (FateConfig.RANDOMIZE_INTERVALS.get()) {
@@ -440,6 +453,19 @@ public final class ChoiceManager {
             seconds = min + RANDOM.nextInt(max - min + 1);
         }
         data.setTicksUntilNextChoice(Math.max(20, seconds) * 20);
+    }
+
+    public static void startBurst(ServerLevel level, int count, int intervalSeconds) {
+        FateSavedData data = FateSavedData.get(level);
+        data.startBurst(count, intervalSeconds);
+        broadcast(level, "§5§l[WTFate] §dШТОРМ СУДЬБЫ! §fСледующие §e" + count + " §fвыборов будут подряд (каждые ~" + intervalSeconds + " сек).");
+    }
+
+    private static void broadcast(ServerLevel level, String msg) {
+        Component c = Component.literal(msg);
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            p.displayClientMessage(c, false);
+        }
     }
 
     private static void tickDelayedEvents(ServerLevel level, FateSavedData data) {
