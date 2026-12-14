@@ -1,0 +1,15 @@
+{
+  "fatecraft.mode.classic": "Classic",
+  "fatecraft.mode.adventure": "Adventure",
+  "fatecraft.mode.chaos": "Chaos",
+  "fatecraft.playmode.solo": "Solo",
+  "fatecraft.playmode.coop": "Co-op",
+  "fatecraft.rarity.common": "Common",
+  "fatecraft.rarity.uncommon": "Uncommon",
+  "fatecraft.rarity.rare": "Rare",
+  "fatecraft.rarity.legendary": "Legendary",
+  "fatecraft.rarity.cursed": "Cursed",
+  "commands.fatecraft.status": "FateCraft status",
+  "commands.fatecraft.triggered": "A fate choice has been triggered.",
+  "screen.fatecraft.title": "Fate offers a choice"
+}

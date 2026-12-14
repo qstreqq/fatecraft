@@ -1,0 +1,15 @@
+{
+  "fatecraft.mode.classic": "Классика",
+  "fatecraft.mode.adventure": "Приключение",
+  "fatecraft.mode.chaos": "Безумие",
+  "fatecraft.playmode.solo": "Соло",
+  "fatecraft.playmode.coop": "Кооп",
+  "fatecraft.rarity.common": "Обычный",
+  "fatecraft.rarity.uncommon": "Необычный",
+  "fatecraft.rarity.rare": "Редкий",
+  "fatecraft.rarity.legendary": "Легендарный",
+  "fatecraft.rarity.cursed": "Проклятый",
+  "commands.fatecraft.status": "Статус FateCraft",
+  "commands.fatecraft.triggered": "Выбор судьбы вызван.",
+  "screen.fatecraft.title": "Судьба предлагает выбор"
+}
