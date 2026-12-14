@@ -28,6 +28,7 @@ public final class ChoiceManager {
         ServerLevel level = player.serverLevel();
         FateSavedData data = FateSavedData.get(level);
         NetworkHandler.sendToPlayer(player, new S2CSyncFatePacket(data.getFateMode(), data.getPlayMode(), data.isConfigured()));
+        com.fatecraft.compat.ModIntegrations.announceIntegrations(player);
 
         if (!data.isConfigured()) {
             // Ask the first/op player to configure.
@@ -325,6 +326,7 @@ public final class ChoiceManager {
         FateSavedData data = FateSavedData.get(level);
         StringBuilder sb = new StringBuilder();
         sb.append("Режим: ").append(data.getFateMode().getId()).append(" / ").append(data.getPlayMode().getId()).append("\n");
+        sb.append("Интеграции: ").append(com.fatecraft.compat.ModIntegrations.summary()).append("\n");
         sb.append("Настроен: ").append(data.isConfigured()).append("\n");
         sb.append("До следующего выбора: ").append(Math.max(0, data.getTicksUntilNextChoice() / 20)).append(" сек.\n");
         sb.append("Активный выбор: ").append(data.isChoiceActive()).append("\n");

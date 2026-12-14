@@ -103,7 +103,9 @@ public class ModeSelectScreen extends Screen {
             case CHAOS -> "§7Безумие: частые и радикальные выборы. Мир быстро выходит из-под контроля.";
         };
         String line2 = selectedPlayMode == PlayMode.COOP
-                ? "§7Кооп: голосуйте вместе. Идеально обсуждать выбор в голосовом чате."
+                ? "§7Кооп: голосуйте вместе. " + (com.fatecraft.compat.ModIntegrations.hasPlasmoVoice()
+                    ? "Plasmo Voice обнаружен — обсуждайте выбор в войсе!"
+                    : "Идеально обсуждать выбор в голосовом чате.")
                 : "§7Соло: решение принимаешь ты один.";
 
         g.drawCenteredString(this.font, Component.literal(line1), centerX, descY, 0xAAAAAA);

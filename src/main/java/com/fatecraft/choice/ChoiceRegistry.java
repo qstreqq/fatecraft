@@ -1,6 +1,7 @@
 package com.fatecraft.choice;
 
 import com.fatecraft.core.FateMode;
+import com.fatecraft.compat.ModIntegrations;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -634,6 +635,303 @@ public final class ChoiceRegistry {
         ));
     }
 
+
+        // ===== Mod integrations (pack) =====
+
+        if (ModIntegrations.hasTacz()) {
+            EVENTS.add(new ChoiceEvent(
+                    "tacz_arms_deal",
+                    "Арсенал судьбы",
+                    "TACZ откликается на ваш путь. Какое снаряжение выберете?",
+                    ChoiceCategory.EVENT,
+                    FateMode.CLASSIC,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "tacz_gun",
+                                    "Пистолет судьбы",
+                                    "Получить Glock 17 (TACZ) и немного 9mm патронов.",
+                                    ChoiceRarity.RARE,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveTaczGun(p, "tacz:glock_17");
+                                            ModIntegrations.giveTaczAmmo(p, "tacz:9mm", 30);
+                                        }
+                                        broadcast(ctx, "Судьба выдала оружие. Используй его мудро.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "tacz_ammo_box",
+                                    "Ящик боеприпасов",
+                                    "Получить ammo box и мишень TACZ для тренировки.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveItemById(p, "tacz:ammo_box", 1);
+                                            ModIntegrations.giveItemById(p, "tacz:target", 1);
+                                        }
+                                        broadcast(ctx, "Снаряга прибыла. Время потренироваться.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "tacz_workbench",
+                                    "Оружейная мастерская",
+                                    "Получить Gun Smith Table (TACZ) для крафта оружия.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveItemById(p, "tacz:gun_smith_table", 1);
+                                        }
+                                        broadcast(ctx, "Оружейный стол установлен. Теперь вы — кузнец войны.");
+                                    }
+                            )
+                    )
+            ));
+
+            EVENTS.add(new ChoiceEvent(
+                    "tacz_risky_shot",
+                    "Рискованный выстрел",
+                    "TACZ-момент: награда за смелость или безопасный путь.",
+                    ChoiceCategory.BUFF_DEBUFF,
+                    FateMode.ADVENTURE,
+                    5,
+                    List.of(
+                            new ChoiceOption(
+                                    "tacz_sniper_pack",
+                                    "Ставка на дальний бой",
+                                    "Выдать M107 (TACZ) и .50 BMG патроны. Но здоровье падает до 6 сердец.",
+                                    ChoiceRarity.LEGENDARY,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveTaczGun(p, "tacz:m107");
+                                            ModIntegrations.giveTaczAmmo(p, "tacz:50bmg", 10);
+                                            p.setHealth(12.0F);
+                                        }
+                                        broadcast(ctx, "Дальняя дистанция выбрана. Один выстрел — одна история.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "tacz_safe_pack",
+                                    "Тактическая осторожность",
+                                    "Выдать AK47 (TACZ), патроны 7.62x39 и золотое яблоко.",
+                                    ChoiceRarity.RARE,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveTaczGun(p, "tacz:ak47");
+                                            ModIntegrations.giveTaczAmmo(p, "tacz:762x39", 60);
+                                            p.getInventory().add(new ItemStack(Items.GOLDEN_APPLE, 1));
+                                        }
+                                        broadcast(ctx, "Надёжный выбор. Классика всегда в моде.");
+                                    }
+                            )
+                    )
+            ));
+        }
+
+        if (ModIntegrations.hasLrTactical()) {
+            EVENTS.add(new ChoiceEvent(
+                    "lrtactical_gear",
+                    "Тактическая экипировка",
+                    "LRTactical предлагает снаряжение для ближнего боя и спецситуаций.",
+                    ChoiceCategory.EVENT,
+                    FateMode.CLASSIC,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "lrt_melee",
+                                    "Холодное оружие",
+                                    "Получить тактическое холодное оружие (LRTactical) и щит.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            boolean ok = ModIntegrations.giveItemById(p, "lrtactical:melee", 1);
+                                            if (!ok) ModIntegrations.giveItemById(p, "lrtactical:flash_shield", 1);
+                                            p.getInventory().add(new ItemStack(Items.SHIELD, 1));
+                                        }
+                                        broadcast(ctx, "Ближний бой — тоже искусство.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "lrt_throwable",
+                                    "Тактический бросок",
+                                    "Получить метательное снаряжение LRTactical и детонатор.",
+                                    ChoiceRarity.RARE,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveItemById(p, "lrtactical:throwable", 2);
+                                            ModIntegrations.giveItemById(p, "lrtactical:detonator", 1);
+                                        }
+                                        broadcast(ctx, "Тактика — это когда всё взрывается по плану.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "lrt_flash_shield",
+                                    "Щит и контроль",
+                                    "Получить Flash Shield (LRTactical) для агрессивной защиты.",
+                                    ChoiceRarity.RARE,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveItemById(p, "lrtactical:flash_shield", 1);
+                                        }
+                                        broadcast(ctx, "Щит поднят. Кто первый?");
+                                    }
+                            )
+                    )
+            ));
+        }
+
+        if (ModIntegrations.hasUpgrader()) {
+            EVENTS.add(new ChoiceEvent(
+                    "upgrader_gamble",
+                    "Азарт судьбы",
+                    "Upgrader шепчет: рискни предметом — и получи нечто большее.",
+                    ChoiceCategory.STORY,
+                    FateMode.ADVENTURE,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "take_upgrader",
+                                    "Взять апгрейдер",
+                                    "Получить Upgrader и немного железа для ставки.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            ModIntegrations.giveItemById(p, "upgrader:upgrader", 1);
+                                            p.getInventory().add(new ItemStack(Items.IRON_INGOT, 8));
+                                        }
+                                        broadcast(ctx, "Азартный инструмент в руках. Не забудь: судьба любит смелых.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "safe_gold",
+                                    "Не рисковать",
+                                    "Забрать гарантированное золото вместо азартной игры.",
+                                    ChoiceRarity.COMMON,
+                                    ctx -> {
+                                        giveToAll(ctx, new ItemStack(Items.GOLD_INGOT, 6), new ItemStack(Items.GOLDEN_APPLE, 1));
+                                        broadcast(ctx, "Стабильность тоже стратегия.");
+                                    }
+                            )
+                    )
+            ));
+        }
+
+        if (ModIntegrations.hasPlasmoVoice()) {
+            EVENTS.add(new ChoiceEvent(
+                    "voice_council",
+                    "Совет голосов",
+                    "Plasmo Voice слышит вас. Время командного решения.",
+                    ChoiceCategory.COOP,
+                    FateMode.CLASSIC,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "rally",
+                                    "Боевой клич",
+                                    "Все рядом получают Силу и Скорость на 2 минуты. Обсудите план голосом!",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20 * 60 * 2, 0));
+                                            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 60 * 2, 0));
+                                        }
+                                        broadcast(ctx, "Совет завершён. Координация — ваша сила (Plasmo Voice).");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "silent_plan",
+                                    "Тихая операция",
+                                    "Все получают Невидимость на 90 секунд и ночное зрение.",
+                                    ChoiceRarity.RARE,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 90, 0));
+                                            p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 20 * 90, 0));
+                                        }
+                                        broadcast(ctx, "Тихий план принят. Действуйте синхронно.");
+                                    }
+                            )
+                    )
+            ));
+        }
+
+        if (ModIntegrations.hasWildfireGender() || ModIntegrations.hasSkinLayers()) {
+            EVENTS.add(new ChoiceEvent(
+                    "style_and_identity",
+                    "Стиль и харизма",
+                    "В мире, где важен образ героя, судьба награждает харизму.",
+                    ChoiceCategory.BUFF_DEBUFF,
+                    FateMode.CLASSIC,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "charisma",
+                                    "Харизма",
+                                    "Герой деревни и удача: скидки ждут, а дроп радует.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 20 * 60 * 5, 0));
+                                            p.addEffect(new MobEffectInstance(MobEffects.LUCK, 20 * 60 * 5, 0));
+                                        }
+                                        broadcast(ctx, "Стиль — тоже оружие. Даже жители это чувствуют.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "mystery_style",
+                                    "Таинственный образ",
+                                    "Невидимость на 45 секунд и скорость.",
+                                    ChoiceRarity.COMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20 * 45, 0));
+                                            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 60 * 2, 0));
+                                        }
+                                        broadcast(ctx, "Таинственный силуэт скрылся в тенях...");
+                                    }
+                            )
+                    )
+            ));
+        }
+
+        if (ModIntegrations.hasTaczTweaks() || ModIntegrations.hasYacl() || ModIntegrations.hasKotlinForForge()) {
+            EVENTS.add(new ChoiceEvent(
+                    "tech_pack_sync",
+                    "Синхронизация модпака",
+                    "Техническая магия сборки вмешивается в судьбу.",
+                    ChoiceCategory.WORLD_RULE,
+                    FateMode.ADVENTURE,
+                    0,
+                    List.of(
+                            new ChoiceOption(
+                                    "overclock",
+                                    "Оверклок",
+                                    "Спешка II и скорость I на 4 минуты — мир работает быстрее.",
+                                    ChoiceRarity.UNCOMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, 20 * 60 * 4, 1));
+                                            p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20 * 60 * 4, 0));
+                                        }
+                                        broadcast(ctx, "Сборка синхронизирована. Темп повышен.");
+                                    }
+                            ),
+                            new ChoiceOption(
+                                    "stability_patch",
+                                    "Патч стабильности",
+                                    "Регенерация и сопротивление на 2 минуты.",
+                                    ChoiceRarity.COMMON,
+                                    ctx -> {
+                                        for (ServerPlayer p : ctx.players()) {
+                                            p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20 * 60 * 2, 0));
+                                            p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 20 * 60 * 2, 0));
+                                        }
+                                        broadcast(ctx, "Стабильность восстановлена. Можно продолжать прохождение.");
+                                    }
+                            )
+                    )
+            ));
+        }
     public static List<ChoiceEvent> getEvents() {
         bootstrap();
         return Collections.unmodifiableList(EVENTS);
