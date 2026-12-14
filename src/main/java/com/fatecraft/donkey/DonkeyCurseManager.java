@@ -53,7 +53,9 @@ public final class DonkeyCurseManager {
     }
 
     public static void cursePlayerAs(ServerLevel level, ServerPlayer player, int durationSeconds, String entityTypeId, String label) {
-        int until = (int) (level.getGameTime() + durationSeconds * 20L);
+        boolean permanent = durationSeconds <= 0;
+        int ticks = permanent ? (20 * 60 * 60 * 24) : durationSeconds * 20;
+        int until = permanent ? Integer.MAX_VALUE : (int) (level.getGameTime() + durationSeconds * 20L);
         String type = normalizeEntityType(entityTypeId);
         String nice = (label == null || label.isBlank()) ? prettyName(type) : label;
         CURSES.put(player.getUUID(), new CurseState(until, type, nice));
@@ -61,13 +63,14 @@ public final class DonkeyCurseManager {
         NetworkHandler.sendToAll(new S2CSetDonkeyCursePacket(player.getUUID(), true, type));
 
         // Base meme debuffs (kept for all morph curses)
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationSeconds * 20, 1));
-        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, durationSeconds * 20, 0));
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+        player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 0));
 
         // Type-specific flavor
-        applyTypeFlavor(player, type, durationSeconds);
+        applyTypeFlavor(player, type, permanent ? 86400 : durationSeconds);
 
-        player.displayClientMessage(Component.literal("§e[WTFate] §6Ты теперь " + nice + "! §fДругие игроки могут нажать ПКМ по тебе, чтобы прокатиться."), false);
+        String suffix = permanent ? " §d(ПОСТОЯННО, пока не снимешь)" : "";
+        player.displayClientMessage(Component.literal("§e[WTFate] §6Ты теперь " + nice + "!" + suffix + " §fДругие игроки могут нажать ПКМ по тебе, чтобы прокатиться."), false);
         level.playSound(null, player.blockPosition(), soundFor(type), SoundSource.PLAYERS, 1.0f, pitchFor(type));
 
         tryMorphTo(level.getServer(), player, type);
@@ -78,11 +81,22 @@ public final class DonkeyCurseManager {
 
     public static void clearCurse(ServerLevel level, ServerPlayer player) {
         CurseState st = CURSES.remove(player.getUUID());
+        boolean had = st != null || player.getTags().contains(TAG_DONKEY);
         player.removeTag(TAG_DONKEY);
         NetworkHandler.sendToAll(new S2CSetDonkeyCursePacket(player.getUUID(), false, st != null ? st.entityTypeId : "minecraft:donkey"));
         removeCarrier(level, player.getUUID());
         tryDemorph(level.getServer(), player);
-        player.displayClientMessage(Component.literal("§a[WTFate] §fПроклятие снято. Ты снова человек (ну... почти)."), false);
+        // best-effort cleanup of common morph-curse effects
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        player.removeEffect(MobEffects.JUMP);
+        player.removeEffect(MobEffects.DOLPHINS_GRACE);
+        player.removeEffect(MobEffects.WATER_BREATHING);
+        player.removeEffect(MobEffects.SLOW_FALLING);
+        player.removeEffect(MobEffects.NIGHT_VISION);
+        if (had) {
+            player.displayClientMessage(Component.literal("§a[WTFate] §fПроклятие снято. Ты снова человек (ну... почти)."), false);
+        }
     }
 
     public static boolean isCursed(ServerPlayer player) {

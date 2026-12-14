@@ -659,6 +659,11 @@ public final class ChoiceManager {
         data.resetRuntimeState();
         RECENT_EVENTS.clear();
         PERSONAL_OPTIONS.clear();
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            try {
+                com.fatecraft.state.PermanentEffectManager.clearAll(level, p);
+            } catch (Throwable ignored) {}
+        }
         NetworkHandler.sendToAll(new S2CCloseChoicePacket("§d[WTFate] §fСостояние сброшено."));
         NetworkHandler.sendToAll(new S2CSyncFatePacket(data.getFateMode(), data.getPlayMode(), data.isConfigured()));
     }

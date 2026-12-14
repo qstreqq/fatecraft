@@ -45,38 +45,41 @@ public final class BodyModifierManager {
     private BodyModifierManager() {}
 
     public static void apply(ServerLevel level, ServerPlayer player, BodyMod mod, int durationSeconds) {
-        int until = (int) (level.getGameTime() + durationSeconds * 20L);
+        boolean permanent = durationSeconds <= 0;
+        int ticks = permanent ? (20 * 60 * 60 * 24) : durationSeconds * 20; // 24h for "permanent"
+        int until = permanent ? Integer.MAX_VALUE : (int) (level.getGameTime() + durationSeconds * 20L);
         ACTIVE.put(player.getUUID(), new ActiveMod(mod, until));
+        String suffix = permanent ? " §d(ПОСТОЯННО)" : "";
 
         // baseline vanilla effects
         switch (mod) {
             case FAT -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, durationSeconds * 20, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, durationSeconds * 20, 1));
-                player.displayClientMessage(Component.literal("§6[WTFate] §fТы стал ТОЛСТЫМ! Медленнее ходишь, но ломаешь блоки под собой при прыжке."), false);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, ticks, 1));
+                player.displayClientMessage(Component.literal("§6[WTFate] §fТы стал ТОЛСТЫМ!" + suffix + " §fМедленнее ходишь, но ломаешь блоки под собой при прыжке."), false);
             }
             case TINY -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, durationSeconds * 20, 0));
-                player.addEffect(new MobEffectInstance(MobEffects.JUMP, durationSeconds * 20, 1));
-                player.displayClientMessage(Component.literal("§b[WTFate] §fТы стал МАЛЕНЬКИМ! Быстрый и прыгучий, но слабый."), false);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.JUMP, ticks, 1));
+                player.displayClientMessage(Component.literal("§b[WTFate] §fТы стал МАЛЕНЬКИМ!" + suffix + " §fБыстрый и прыгучий, но слабый."), false);
             }
             case GIANT -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, durationSeconds * 20, 4));
-                player.displayClientMessage(Component.literal("§c[WTFate] §fТы стал ГИГАНТОМ! Сильный и большой, но медленный."), false);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.HEALTH_BOOST, ticks, 4));
+                player.displayClientMessage(Component.literal("§c[WTFate] §fТы стал ГИГАНТОМ!" + suffix + " §fСильный и большой, но медленный."), false);
             }
             case WIDE -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, durationSeconds * 20, 1));
-                player.displayClientMessage(Component.literal("§e[WTFate] §fТы стал ШИРОКИМ! Тебя сложнее сдвинуть."), false);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, ticks, 1));
+                player.displayClientMessage(Component.literal("§e[WTFate] §fТы стал ШИРОКИМ!" + suffix + " §fТебя сложнее сдвинуть."), false);
             }
             case THIN -> {
-                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, durationSeconds * 20, 1));
-                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, durationSeconds * 20, 0));
-                player.displayClientMessage(Component.literal("§a[WTFate] §fТы стал ТОНКИМ! Быстрый и ловкий."), false);
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, ticks, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED, ticks, 0));
+                player.displayClientMessage(Component.literal("§a[WTFate] §fТы стал ТОНКИМ!" + suffix + " §fБыстрый и ловкий."), false);
             }
         }
 
@@ -85,9 +88,21 @@ public final class BodyModifierManager {
     }
 
     public static void clear(ServerLevel level, ServerPlayer player) {
-        ACTIVE.remove(player.getUUID());
+        boolean had = ACTIVE.remove(player.getUUID()) != null;
         tryPehkuiReset(level.getServer(), player);
-        player.displayClientMessage(Component.literal("§a[WTFate] §fРазмер/тело вернулись в норму."), false);
+        // best-effort cleanup of common body-mod effects
+        player.removeEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        player.removeEffect(MobEffects.DAMAGE_RESISTANCE);
+        player.removeEffect(MobEffects.ABSORPTION);
+        player.removeEffect(MobEffects.MOVEMENT_SPEED);
+        player.removeEffect(MobEffects.WEAKNESS);
+        player.removeEffect(MobEffects.JUMP);
+        player.removeEffect(MobEffects.DAMAGE_BOOST);
+        player.removeEffect(MobEffects.HEALTH_BOOST);
+        player.removeEffect(MobEffects.DIG_SPEED);
+        if (had) {
+            player.displayClientMessage(Component.literal("§a[WTFate] §fРазмер/тело вернулись в норму."), false);
+        }
     }
 
     public static boolean isFat(ServerPlayer player) {

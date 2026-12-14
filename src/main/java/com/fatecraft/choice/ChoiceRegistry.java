@@ -943,6 +943,7 @@ public final class ChoiceRegistry {
         ChaosFunChoices.registerAll();
         MoreChaosChoices.registerAll();
         ChainChoices.registerAll();
+        PermanentFateChoices.registerAll();
     }
 
     public static List<ChoiceEvent> getEvents() {

@@ -173,8 +173,26 @@ public final class FateCommands {
                                         })
                                 )
                         )
+                        .then(Commands.literal("undo")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayer();
+                                    if (player == null) { ctx.getSource().sendFailure(Component.literal("Только игрок.")); return 0; }
+                                    boolean ok = com.fatecraft.state.PermanentEffectManager.undoLast(player.serverLevel(), player);
+                                    if (!ok) ctx.getSource().sendFailure(Component.literal("§d[WTFate] §fНечего откатывать."));
+                                    return ok ? 1 : 0;
+                                })
+                        )
+                        .then(Commands.literal("cleanse")
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayer();
+                                    if (player == null) { ctx.getSource().sendFailure(Component.literal("Только игрок.")); return 0; }
+                                    com.fatecraft.state.PermanentEffectManager.clearAll(player.serverLevel(), player);
+                                    ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fВсе эффекты/формы очищены."), false);
+                                    return 1;
+                                })
+                        )
                         .executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode <classic|adventure|chaos> [solo|coop] | setup | reset | chronicle | storm <count> [sec] | streamer <on|off> | voicestatus | voiceok <player> | donkey <player>"), false);
+                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode | setup | reset | chronicle | storm | streamer | undo | cleanse | voicestatus | voiceok <player> | donkey <player>"), false);
                             return 1;
                         })
         );
