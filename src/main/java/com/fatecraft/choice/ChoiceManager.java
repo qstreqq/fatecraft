@@ -32,6 +32,7 @@ public final class ChoiceManager {
         NetworkHandler.sendToPlayer(player, new S2CSyncFatePacket(data.getFateMode(), data.getPlayMode(), data.isConfigured()));
         com.fatecraft.compat.ModIntegrations.announceIntegrations(player);
         com.fatecraft.donkey.DonkeyCurseManager.syncToPlayer(player);
+        com.fatecraft.state.PlayerStateManager.syncToPlayer(player);
 
         if (!data.isConfigured()) {
             // Ask the first/op player to configure.

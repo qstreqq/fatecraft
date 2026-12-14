@@ -128,6 +128,11 @@ public final class ModIntegrations {
         }
     }
 
+    public static boolean tryGiveLrTacticalMelee(ServerPlayer player, String itemId) {
+        // LRTactical melee/throwables are usually plain item ids.
+        return giveItemById(player, itemId, 1);
+    }
+
     public static void announceIntegrations(ServerPlayer player) {
         List<String> names = detectedModNames();
         if (names.isEmpty()) return;

@@ -63,6 +63,12 @@ public final class NetworkHandler {
                 .decoder(S2CSetDonkeyCursePacket::new)
                 .consumerMainThread(S2CSetDonkeyCursePacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(S2CPlayerStatePacket.class, index++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(S2CPlayerStatePacket::encode)
+                .decoder(S2CPlayerStatePacket::new)
+                .consumerMainThread(S2CPlayerStatePacket::handle)
+                .add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object msg) {

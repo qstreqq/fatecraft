@@ -3,6 +3,7 @@ package com.fatecraft.server;
 import com.fatecraft.body.BodyModifierManager;
 import com.fatecraft.choice.ChoiceManager;
 import com.fatecraft.donkey.DonkeyCurseManager;
+import com.fatecraft.state.PlayerStateManager;
 import com.fatecraft.voice.SpeechChallengeManager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -35,6 +36,7 @@ public class FateEvents {
         com.fatecraft.voice.SpeechChallengeManager.tick(serverLevel.getServer());
         com.fatecraft.donkey.DonkeyCurseManager.tick(serverLevel);
         BodyModifierManager.tick(serverLevel);
+        PlayerStateManager.tick(serverLevel);
     }
 
     @SubscribeEvent
@@ -165,5 +167,6 @@ public class FateEvents {
         if (event.player.level().isClientSide()) return;
         if (!(event.player instanceof ServerPlayer sp)) return;
         BodyModifierManager.onPlayerTick(sp);
+        PlayerStateManager.onPlayerTick(sp);
     }
 }
