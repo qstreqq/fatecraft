@@ -9,7 +9,7 @@
   "fatecraft.rarity.rare": "Rare",
   "fatecraft.rarity.legendary": "Legendary",
   "fatecraft.rarity.cursed": "Cursed",
-  "commands.fatecraft.status": "FateCraft status",
+  "commands.fatecraft.status": "WTFate status",
   "commands.fatecraft.triggered": "A fate choice has been triggered.",
   "screen.fatecraft.title": "Fate offers a choice"
 }

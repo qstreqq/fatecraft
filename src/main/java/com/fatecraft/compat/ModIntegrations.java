@@ -128,9 +128,9 @@ public final class ModIntegrations {
     public static void announceIntegrations(ServerPlayer player) {
         List<String> names = detectedModNames();
         if (names.isEmpty()) return;
-        player.displayClientMessage(Component.literal("§d[FateCraft] §fИнтеграции активны: §e" + String.join("§f, §e", names)), false);
+        player.displayClientMessage(Component.literal("§d[WTFate] §fИнтеграции активны: §e" + String.join("§f, §e", names)), false);
         if (hasPlasmoVoice()) {
-            player.displayClientMessage(Component.literal("§d[FateCraft] §7Plasmo Voice обнаружен — в коопе можно обсуждать выборы голосом."), false);
+            player.displayClientMessage(Component.literal("§d[WTFate] §7Plasmo Voice обнаружен — в коопе можно обсуждать выборы голосом."), false);
         }
     }
 

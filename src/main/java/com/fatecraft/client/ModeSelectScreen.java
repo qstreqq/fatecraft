@@ -17,7 +17,7 @@ public class ModeSelectScreen extends Screen {
     private Button playModeButton;
 
     public ModeSelectScreen() {
-        super(Component.literal("FateCraft — Настройка мира"));
+        super(Component.literal("WTFate — Настройка мира"));
         this.selectedMode = ClientFateState.getFateMode();
         this.selectedPlayMode = ClientFateState.getPlayMode();
     }

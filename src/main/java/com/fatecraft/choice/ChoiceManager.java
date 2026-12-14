@@ -37,7 +37,7 @@ public final class ChoiceManager {
             if (player.hasPermissions(2) || (level.getServer() != null && level.getServer().isSingleplayerOwner(player.getGameProfile()))) {
                 NetworkHandler.sendToPlayer(player, new S2COpenModeSelectPacket());
             } else {
-                player.displayClientMessage(Component.literal("§d[FateCraft] §fМир ещё не настроен. Попросите оператора выбрать режим."), false);
+                player.displayClientMessage(Component.literal("§d[WTFate] §fМир ещё не настроен. Попросите оператора выбрать режим."), false);
             }
             return;
         }
@@ -84,7 +84,7 @@ public final class ChoiceManager {
         NetworkHandler.sendToAll(new S2CSyncFatePacket(fateMode, playMode, true));
         NetworkHandler.sendToAll(new S2CCloseChoicePacket(""));
 
-        Component msg = Component.literal("§d[FateCraft] §fРежим выбран: §e" + fateMode.getDisplayName().getString() + "§f / §e" + playMode.getDisplayName().getString());
+        Component msg = Component.literal("§d[WTFate] §fРежим выбран: §e" + fateMode.getDisplayName().getString() + "§f / §e" + playMode.getDisplayName().getString());
         for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
             p.displayClientMessage(msg, false);
         }
@@ -121,13 +121,13 @@ public final class ChoiceManager {
         FateSavedData data = FateSavedData.get(level);
         if (!data.isConfigured()) {
             if (source != null) {
-                source.displayClientMessage(Component.literal("§c[FateCraft] Сначала выберите режим: /fatecraft mode <classic|adventure|chaos> <solo|coop>"), false);
+                source.displayClientMessage(Component.literal("§c[WTFate] Сначала выберите режим: /fatecraft mode <classic|adventure|chaos> <solo|coop>"), false);
             }
             return false;
         }
         if (data.isChoiceActive()) {
             if (source != null) {
-                source.displayClientMessage(Component.literal("§c[FateCraft] Выбор уже активен."), false);
+                source.displayClientMessage(Component.literal("§c[WTFate] Выбор уже активен."), false);
             }
             return false;
         }
@@ -147,7 +147,7 @@ public final class ChoiceManager {
         }
         if (eligible.isEmpty()) {
             if (source != null) {
-                source.displayClientMessage(Component.literal("§c[FateCraft] Нет доступных выборов (проверь config)."), false);
+                source.displayClientMessage(Component.literal("§c[WTFate] Нет доступных выборов (проверь config)."), false);
             }
             return false;
         }
@@ -214,15 +214,15 @@ public final class ChoiceManager {
 
         if (data.getActiveScope() == ChoiceScope.PERSONAL && data.getPlayMode() == PlayMode.COOP) {
             if (data.isResolved(player.getUUID())) {
-                player.displayClientMessage(Component.literal("§d[FateCraft] §7Ты уже сделал свой выбор."), false);
+                player.displayClientMessage(Component.literal("§d[WTFate] §7Ты уже сделал свой выбор."), false);
                 return;
             }
             data.recordVote(player.getUUID(), optionIndex);
             String chosenTitle = applyOptionToPlayer(level, data, player, optionIndex);
             data.markResolved(player.getUUID());
             String msg = (chosenTitle != null)
-                    ? "§d[FateCraft] §fТвой личный выбор применён: §e" + chosenTitle
-                    : "§d[FateCraft] §fТвой личный выбор принят: вариант §e" + (optionIndex + 1);
+                    ? "§d[WTFate] §fТвой личный выбор применён: §e" + chosenTitle
+                    : "§d[WTFate] §fТвой личный выбор принят: вариант §e" + (optionIndex + 1);
             NetworkHandler.sendToPlayer(player, new S2CCloseChoicePacket(msg));
 
             // If everyone online resolved, close the event.
@@ -234,7 +234,7 @@ public final class ChoiceManager {
 
         // GLOBAL (or SOLO)
         data.recordVote(player.getUUID(), optionIndex);
-        player.displayClientMessage(Component.literal("§d[FateCraft] §fГолос принят: вариант §e" + (optionIndex + 1)), false);
+        player.displayClientMessage(Component.literal("§d[WTFate] §fГолос принят: вариант §e" + (optionIndex + 1)), false);
 
         if (data.getPlayMode() == PlayMode.SOLO) {
             // In solo, resolve immediately on first vote.
@@ -248,7 +248,7 @@ public final class ChoiceManager {
             resolveActiveChoice(level, null);
         } else {
             // Broadcast vote progress
-            Component progress = Component.literal("§d[FateCraft] §fГолосов: §e" + data.getVotes().size() + "§f/§e" + online);
+            Component progress = Component.literal("§d[WTFate] §fГолосов: §e" + data.getVotes().size() + "§f/§e" + online);
             for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
                 p.displayClientMessage(progress, true); // action bar
             }
@@ -269,7 +269,7 @@ public final class ChoiceManager {
                 String title = applyOptionToPlayer(level, data, p, pick);
                 data.markResolved(p.getUUID());
                 String what = title != null ? ("§e" + title) : ("вариант §e" + (pick + 1));
-                NetworkHandler.sendToPlayer(p, new S2CCloseChoicePacket("§d[FateCraft] §7Время вышло — судьба выбрала за тебя: " + what));
+                NetworkHandler.sendToPlayer(p, new S2CCloseChoicePacket("§d[WTFate] §7Время вышло — судьба выбрала за тебя: " + what));
             }
             finalizePersonalChoice(level, data);
             return;
@@ -281,7 +281,7 @@ public final class ChoiceManager {
         if (event == null || optionIds.isEmpty()) {
             data.clearChoice();
             scheduleNext(level, data);
-            NetworkHandler.sendToAll(new S2CCloseChoicePacket("§c[FateCraft] Выбор отменён (событие не найдено)."));
+            NetworkHandler.sendToAll(new S2CCloseChoicePacket("§c[WTFate] Выбор отменён (событие не найдено)."));
             return;
         }
 
@@ -303,7 +303,7 @@ public final class ChoiceManager {
             resultMessage = "§5§l[Судьба] §fВыбрано: §e" + winner.getTitle();
             FateCraft.LOGGER.info("Choice resolved: {} -> {} (votes={})", event.getId(), winner.getId(), data.getVotes());
         } else {
-            resultMessage = "§c[FateCraft] Не удалось применить выбор.";
+            resultMessage = "§c[WTFate] Не удалось применить выбор.";
         }
 
         data.clearChoice();
@@ -465,7 +465,7 @@ public final class ChoiceManager {
     public static void reset(ServerLevel level) {
         FateSavedData data = FateSavedData.get(level);
         data.resetRuntimeState();
-        NetworkHandler.sendToAll(new S2CCloseChoicePacket("§d[FateCraft] §fСостояние сброшено."));
+        NetworkHandler.sendToAll(new S2CCloseChoicePacket("§d[WTFate] §fСостояние сброшено."));
         NetworkHandler.sendToAll(new S2CSyncFatePacket(data.getFateMode(), data.getPlayMode(), data.isConfigured()));
     }
 

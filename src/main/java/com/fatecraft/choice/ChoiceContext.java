@@ -1,9 +1,12 @@
 package com.fatecraft.choice;
 
 import com.fatecraft.server.FateSavedData;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 
 import java.util.List;
 import java.util.Random;
@@ -46,5 +49,18 @@ public class ChoiceContext {
     public ServerPlayer randomPlayer() {
         if (players.isEmpty()) return null;
         return players.get(random.nextInt(players.size()));
+    }
+
+    public void broadcast(String message) {
+        Component c = Component.literal(message);
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.displayClientMessage(c, false);
+        }
+    }
+
+    public void playSound(SoundEvent sound, float volume, float pitch) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            p.playNotifySound(sound, SoundSource.MASTER, volume, pitch);
+        }
     }
 }
