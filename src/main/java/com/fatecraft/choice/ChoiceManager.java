@@ -23,6 +23,9 @@ public final class ChoiceManager {
     private static final Random RANDOM = new Random();
     // Per-player option lists for PERSONAL coop events when different options are enabled.
     private static final Map<UUID, List<String>> PERSONAL_OPTIONS = new HashMap<>();
+    // Recent event IDs to reduce repeats (especially noticeable in solo).
+    private static final java.util.Deque<String> RECENT_EVENTS = new java.util.ArrayDeque<>();
+    private static final int RECENT_EVENTS_LIMIT = 25;
 
     private ChoiceManager() {}
 
@@ -144,10 +147,21 @@ public final class ChoiceManager {
         List<ChoiceEvent> eligible = new ArrayList<>(ChoiceRegistry.getEligible(data.getFateMode(), gameMinutes));
         eligible.removeIf(e -> !isEventAllowed(e));
 
-        // avoid repeating last event
-        String last = getLastEventId(data);
-        if (eligible.size() > 1 && last != null) {
-            eligible.removeIf(e -> e.getId().equals(last));
+        // avoid repeating recent events (big window to reduce "same choices" feeling)
+        List<ChoiceEvent> filtered = new ArrayList<>();
+        for (ChoiceEvent e : eligible) {
+            if (!RECENT_EVENTS.contains(e.getId())) filtered.add(e);
+        }
+        if (filtered.size() >= 3) {
+            eligible = filtered;
+        } else if (!filtered.isEmpty()) {
+            // small pool: allow some recent but still avoid the very last one
+            String last = getLastEventId(data);
+            List<ChoiceEvent> soft = new ArrayList<>();
+            for (ChoiceEvent e : eligible) {
+                if (last == null || !e.getId().equals(last)) soft.add(e);
+            }
+            if (!soft.isEmpty()) eligible = soft;
         }
         if (eligible.isEmpty()) {
             eligible = new ArrayList<>(ChoiceRegistry.getEligible(data.getFateMode(), gameMinutes));
@@ -162,6 +176,7 @@ public final class ChoiceManager {
 
         ChoiceEvent event = pickWeightedEvent(eligible, data);
         data.setLastEventId(event.getId());
+        rememberRecent(event.getId());
         List<String> optionIds = new ArrayList<>();
         for (ChoiceOption opt : event.getOptions()) {
             optionIds.add(opt.getId());
@@ -642,6 +657,8 @@ public final class ChoiceManager {
     public static void reset(ServerLevel level) {
         FateSavedData data = FateSavedData.get(level);
         data.resetRuntimeState();
+        RECENT_EVENTS.clear();
+        PERSONAL_OPTIONS.clear();
         NetworkHandler.sendToAll(new S2CCloseChoicePacket("§d[WTFate] §fСостояние сброшено."));
         NetworkHandler.sendToAll(new S2CSyncFatePacket(data.getFateMode(), data.getPlayMode(), data.isConfigured()));
     }
@@ -739,6 +756,15 @@ public final class ChoiceManager {
     private static String getLastEventId(FateSavedData data) {
         String id = data.getLastEventId();
         return (id == null || id.isBlank()) ? null : id;
+    }
+
+    private static void rememberRecent(String id) {
+        if (id == null || id.isBlank()) return;
+        RECENT_EVENTS.remove(id);
+        RECENT_EVENTS.addLast(id);
+        while (RECENT_EVENTS.size() > RECENT_EVENTS_LIMIT) {
+            RECENT_EVENTS.pollFirst();
+        }
     }
 
     private static List<ClientFateState.ClientChoiceOption> buildClientOptions(ChoiceEvent event, List<String> optionIds) {

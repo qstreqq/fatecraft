@@ -261,16 +261,16 @@ public final class MassChoices {
                 opt("shield", "Я боюсь", "Щит, вода и сопротивление. Скучно, но живо.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.SHIELD, 1), new ItemStack(Items.WATER_BUCKET, 1)); addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*30, 0); broadcast(ctx, "Безопасность победила. Пока."); sound(ctx, SoundEvents.SHIELD_BLOCK, 0.8f, 1.0f); })
         ));
         regP("loot_tools", "Инструменты судьбы", "Что нужнее сейчас?", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
-                opt("pickaxe", "Кирка", "Железная кирка + факелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_PICKAXE, 1), new ItemStack(Items.TORCH, 32)); broadcast(ctx, "Копать — значит жить."); }),
-                opt("axe", "Топор", "Железный топор + щит.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_AXE, 1), new ItemStack(Items.SHIELD, 1)); broadcast(ctx, "Лес и защита."); })
+                opt("pickaxe", "Кирка", "Железная кирка + факелы, но голод (шахтёрская жизнь).", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_PICKAXE, 1), new ItemStack(Items.TORCH, 32)); addEffectAll(ctx, MobEffects.HUNGER, 20*20, 0); broadcast(ctx, "Копать — значит жить. И хотеть есть."); }),
+                opt("axe", "Топор", "Железный топор + щит, но медлительность (тяжёлый).", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_AXE, 1), new ItemStack(Items.SHIELD, 1)); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*30, 0); broadcast(ctx, "Лес и защита. Топор тяжёлый, как твоя судьба."); })
         ));
         regP("loot_ender", "Эндер-набор", "Странные вещи от судьбы.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
-                opt("pearls", "Жемчуг эндера", "4 жемчуга эндера каждому.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.ENDER_PEARL, 4)); broadcast(ctx, "Телепортироваться — плохая привычка. Но полезная."); }),
-                opt("chorus", "Хорус", "16 хорус-фруктов каждому.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CHORUS_FRUIT, 16)); broadcast(ctx, "Вкус странный, эффект интересный."); })
+                opt("pearls", "Жемчуг эндера", "4 жемчуга каждому, но тошнота 10 сек (портал в желудке).", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.ENDER_PEARL, 4)); addEffectAll(ctx, MobEffects.CONFUSION, 20*10, 0); broadcast(ctx, "Телепортироваться — плохая привычка. Желудок не одобряет."); }),
+                opt("chorus", "Хорус", "16 хорус-фруктов + случайный прыжок судьбы.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CHORUS_FRUIT, 16)); for (ServerPlayer p : ctx.players()) { p.addEffect(new MobEffectInstance(MobEffects.JUMP, 20*30, 2)); } broadcast(ctx, "Вкус странный, эффект интересный. Прыгать тоже."); })
         ));
         regP("loot_arrows", "Боезапас", "Для тех, кто любит дистанцию.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
-                opt("arrows", "Стрелы", "64 стрелы и лук.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.BOW, 1), new ItemStack(Items.ARROW, 64)); broadcast(ctx, "Лук заряжен."); }),
-                opt("crossbow", "Арбалет", "Арбалет и 32 стрелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CROSSBOW, 1), new ItemStack(Items.ARROW, 32)); broadcast(ctx, "Арбалет — для солидных людей."); })
+                opt("arrows", "Стрелы", "64 стрелы и лук, но лёгкое свечение (снайпер виден).", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.BOW, 1), new ItemStack(Items.ARROW, 64)); addEffectAll(ctx, MobEffects.GLOWING, 20*30, 0); broadcast(ctx, "Лук заряжен. И ты светишься, гений маскировки."); }),
+                opt("crossbow", "Арбалет", "Арбалет и 32 стрелы, но медленнее на 20 сек.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CROSSBOW, 1), new ItemStack(Items.ARROW, 32)); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*20, 0); broadcast(ctx, "Арбалет — для солидных. Солидные не бегают."); })
         ));
         regP("loot_junk", "Сокровище или мусор", "Судьба в настроении шутить. Очень громко.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("junk", "Подозрительный сундук", "Куча мусора... но внутри 1 алмаз и 1 тотем.", ChoiceRarity.UNCOMMON, ctx -> {

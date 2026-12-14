@@ -43,9 +43,9 @@ public final class ChaosFunChoices {
                             }
                             ctx.broadcast("§6[WTFate] §fМЕТЕОРИТНЫЙ ДОЖДЬ! Это просто фейерверки... наверное.");
                         }),
-                        new ChoiceOption("umbrella", "Зонтик", "Всем щиты.", ChoiceRarity.COMMON, ctx -> {
-                            for (ServerPlayer p : ctx.players()) p.addItem(new ItemStack(Items.SHIELD));
-                            ctx.broadcast("§7[WTFate] §fЗонтики выданы.");
+                        new ChoiceOption("umbrella", "Зонтик", "Всем щиты, но ты медленный на 45 сек (зонтик тяжёлый).", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.SHIELD)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20*45, 0)); }
+                            ctx.broadcast("§7[WTFate] §fЗонтики выданы. Стильно, но неудобно.");
                         })
                 ), ChoiceScope.GLOBAL));
 
@@ -89,9 +89,9 @@ public final class ChaosFunChoices {
         reg(ChoiceScope.PERSONAL, new ChoiceEvent(
                 "chaos_clown_inventory", "Клоунский инвентарь", "Судьба выдаёт набор циркача.",
                 ChoiceCategory.FUN, FateMode.CLASSIC, 0, List.of(
-                        new ChoiceOption("clown", "Я клоун", "Получаешь странный набор и скорость.", ChoiceRarity.COMMON, ctx -> {
-                            for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.SLIME_BALL, 8)); p.addItem(new ItemStack(Items.NOTE_BLOCK, 1)); p.addItem(new ItemStack(Items.LEATHER_BOOTS)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20*90, 1)); }
-                            ctx.broadcast("§e[WTFate] §fКлоунский набор выдан.");
+                        new ChoiceOption("clown", "Я клоун", "Получаешь странный набор и скорость, но светишься (позорище видно издалека).", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.SLIME_BALL, 8)); p.addItem(new ItemStack(Items.NOTE_BLOCK, 1)); p.addItem(new ItemStack(Items.LEATHER_BOOTS)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20*90, 1)); p.addEffect(new MobEffectInstance(MobEffects.GLOWING, 20*90, 0)); }
+                            ctx.broadcast("§e[WTFate] §fКлоунский набор выдан. Все тебя видят.");
                         }),
                         new ChoiceOption("mime", "Я мим", "Невидимость на 20 секунд и тишина (ну почти).", ChoiceRarity.UNCOMMON, ctx -> {
                             for (ServerPlayer p : ctx.players()) { p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 20*20, 0)); p.addItem(new ItemStack(Items.PAPER, 1)); }
@@ -106,9 +106,9 @@ public final class ChaosFunChoices {
                             for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.DIAMOND, 2)); p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 20*30, 0)); p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20*30, 0)); }
                             ctx.broadcast("§b[WTFate] §fБольшая ставка сыграла. Алмазы есть, жить тяжело.");
                         }),
-                        new ChoiceOption("safe_mid", "Средне и скучно", "Всем железо и еда.", ChoiceRarity.COMMON, ctx -> {
-                            for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.IRON_INGOT, 8)); p.addItem(new ItemStack(Items.COOKED_BEEF, 8)); }
-                            ctx.broadcast("§7[WTFate] §fВыбрали безопасный вариант.");
+                        new ChoiceOption("safe_mid", "Средне, но с налогом", "Всем железо и еда, но ты становишься тяжёлым на минуту.", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) { p.addItem(new ItemStack(Items.IRON_INGOT, 8)); p.addItem(new ItemStack(Items.COOKED_BEEF, 8)); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20*60, 0)); }
+                            ctx.broadcast("§7[WTFate] §fБезопасно, но налог судьбы никто не отменял.");
                         }),
                         new ChoiceOption("chaos", "ПОЛНЫЙ ХАОС", "Случайный режим каждому: превращение ИЛИ бафф ИЛИ дебафф.", ChoiceRarity.LEGENDARY, ctx -> {
                             for (ServerPlayer p : ctx.players()) {
@@ -142,6 +142,65 @@ public final class ChaosFunChoices {
                         }),
                         new ChoiceOption("bhop", "Ломаем ноги", "BHOP режим на 45 сек.", ChoiceRarity.UNCOMMON, ctx -> {
                             for (ServerPlayer p : ctx.players()) PlayerStateManager.setMode(p.serverLevel(), p, PlayerStateManager.Mode.BHOP, 45);
+                        })
+                ), ChoiceScope.PERSONAL));
+
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "tradeoff_fish", "Рыбный контракт", "Хочешь рыбу? Будь готов к последствиям.",
+                ChoiceCategory.FUN, FateMode.CLASSIC, 0, List.of(
+                        new ChoiceOption("fish", "Взять рыбу", "Получаешь кучу рыбы, но сам становишься рыбой (рыбка на 60 сек).", ChoiceRarity.UNCOMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addItem(new ItemStack(Items.COOKED_COD, 12));
+                                p.addItem(new ItemStack(Items.TROPICAL_FISH, 2));
+                                DonkeyCurseManager.cursePlayerAs(p.serverLevel(), p, 60, "minecraft:cod", "РЫБА");
+                            }
+                            ctx.broadcast("§b[WTFate] §fРыбный контракт принят. Теперь ты тоже рыба.");
+                        }),
+                        new ChoiceOption("fisher", "Стать рыбаком", "Без превращения, но только удочка и сырой улов.", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addItem(new ItemStack(Items.FISHING_ROD, 1));
+                                p.addItem(new ItemStack(Items.COD, 6));
+                            }
+                            ctx.broadcast("§3[WTFate] §fСкучный выбор, но честный.");
+                        })
+                ), ChoiceScope.GLOBAL));
+
+        reg(ChoiceScope.GLOBAL, new ChoiceEvent(
+                "tradeoff_diamonds", "Алмазный проклятый выбор", "Богатство любит жертвы.",
+                ChoiceCategory.CHAOS, FateMode.ADVENTURE, 0, List.of(
+                        new ChoiceOption("diamonds_curse", "Алмазы + проклятие", "2 алмаза каждому, но на 45 сек слабость и голод.", ChoiceRarity.RARE, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addItem(new ItemStack(Items.DIAMOND, 2));
+                                p.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20*45, 0));
+                                p.addEffect(new MobEffectInstance(MobEffects.HUNGER, 20*45, 0));
+                            }
+                            ctx.broadcast("§b[WTFate] §fАлмазы есть. Силы нет. Жизнь справедлива.");
+                        }),
+                        new ChoiceOption("potato_deal", "Картофельная стабильность", "Куча еды и реген, но никакой роскоши.", ChoiceRarity.COMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addItem(new ItemStack(Items.BAKED_POTATO, 16));
+                                p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20*8, 0));
+                            }
+                            ctx.broadcast("§e[WTFate] §fКартошка победила капитализм.");
+                        })
+                ), ChoiceScope.GLOBAL));
+
+        reg(ChoiceScope.PERSONAL, new ChoiceEvent(
+                "tradeoff_speed", "Скорость ценой мозгов", "Быстро, но тупо. Или наоборот.",
+                ChoiceCategory.CHAOS, FateMode.ADVENTURE, 0, List.of(
+                        new ChoiceOption("fast_dumb", "Скорость", "Скорость III на 60 сек, но тошнота.", ChoiceRarity.UNCOMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20*60, 2));
+                                p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20*10, 0));
+                            }
+                            ctx.broadcast("§a[WTFate] §fБыстро! ...что происходит?");
+                        }),
+                        new ChoiceOption("slow_strong", "Сила", "Сила II на 60 сек, но медлительность.", ChoiceRarity.UNCOMMON, ctx -> {
+                            for (ServerPlayer p : ctx.players()) {
+                                p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20*60, 1));
+                                p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 20*60, 0));
+                            }
+                            ctx.broadcast("§c[WTFate] §fМедленно, но больно (для других).");
                         })
                 ), ChoiceScope.PERSONAL));
     }
