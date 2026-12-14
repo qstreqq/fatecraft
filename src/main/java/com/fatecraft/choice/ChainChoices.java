@@ -38,7 +38,7 @@ public final class ChainChoices {
                     sound(ctx, SoundEvents.CHICKEN_AMBIENT, 1.0f, 0.7f);
                 }),
                 opt("befriend", "Подружиться", "Мирный путь. Куры одобряют.", ChoiceRarity.COMMON, ctx -> {
-                    giveAll(ctx, new ItemStack(Items.EGG, 8), new ItemStack(Items.SEEDS, 16));
+                    giveAll(ctx, new ItemStack(Items.EGG, 8), new ItemStack(Items.WHEAT_SEEDS, 16));
                     broadcast(ctx, "Куры приняли твою дружбу. Пока мир во вселенной сохранён.");
                     sound(ctx, SoundEvents.CHICKEN_AMBIENT, 0.8f, 1.2f);
                 })
@@ -143,6 +143,10 @@ public final class ChainChoices {
     // ---- helpers ----
     private static void reg(String id, String title, String desc, ChoiceCategory cat, FateMode minMode, int minMinutes, List<ChoiceOption> options) {
         ChoiceRegistry.register(new ChoiceEvent(id, title, desc, cat, minMode, minMinutes, options, ChoiceScope.GLOBAL));
+    }
+
+    private static void regP(String id, String title, String desc, ChoiceCategory cat, FateMode minMode, int minMinutes, List<ChoiceOption> options) {
+        ChoiceRegistry.register(new ChoiceEvent(id, title, desc, cat, minMode, minMinutes, options, ChoiceScope.PERSONAL));
     }
 
     private static ChoiceOption opt(String id, String title, String desc, ChoiceRarity rarity, ChoiceEffect effect) {
