@@ -1,11 +1,10 @@
 package com.fatecraft.voice;
 
 import com.fatecraft.FateCraft;
-import org.vosk.Model;
-import org.vosk.Recognizer;
 
-import javax.sound.sampled.AudioFormat;
 import java.io.*;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.net.URL;
 import java.nio.file.*;
 import java.util.Map;
@@ -15,18 +14,17 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
 /**
- * Offline speech recognition using Vosk.
+ * Offline speech recognition using Vosk (reflection-based so mod can load without Vosk jar).
  * Model is expected in config/fatecraft/vosk-model/ (or auto-downloaded small RU model).
- *
- * This is intentionally best-effort: if Vosk/model is unavailable, challenges can fall back.
  */
 public final class VoskSpeechEngine {
     private static final String MODEL_DIR_NAME = "vosk-model-small-ru-0.22";
     private static final String MODEL_URL = "https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip";
 
     private static volatile boolean initAttempted = false;
-    private static volatile Model model;
-    private static final Map<UUID, Recognizer> recognizers = new ConcurrentHashMap<>();
+    private static volatile Object model; // org.vosk.Model
+    private static volatile boolean voskAvailable = true;
+    private static final Map<UUID, Object> recognizers = new ConcurrentHashMap<>(); // org.vosk.Recognizer
 
     private VoskSpeechEngine() {}
 
@@ -34,6 +32,14 @@ public final class VoskSpeechEngine {
         if (model != null) return true;
         if (initAttempted) return model != null;
         initAttempted = true;
+        if (!voskAvailable) return false;
+        try {
+            Class.forName("org.vosk.Model");
+        } catch (Throwable t) {
+            voskAvailable = false;
+            FateCraft.LOGGER.warn("[WTFate] Vosk library not found. Literal voice recognition disabled (use /fatecraft voiceok).");
+            return false;
+        }
         try {
             Path base = configDir.resolve("fatecraft").resolve("vosk");
             Path modelDir = base.resolve(MODEL_DIR_NAME);
@@ -42,7 +48,9 @@ public final class VoskSpeechEngine {
                 downloadAndExtractModel(base, modelDir);
             }
             if (Files.isDirectory(modelDir)) {
-                model = new Model(modelDir.toString());
+                Class<?> modelClass = Class.forName("org.vosk.Model");
+                Constructor<?> ctor = modelClass.getConstructor(String.class);
+                model = ctor.newInstance(modelDir.toString());
                 FateCraft.LOGGER.info("[WTFate] Vosk model loaded from {}", modelDir);
                 return true;
             }
@@ -80,7 +88,6 @@ public final class VoskSpeechEngine {
             }
             // Some zips unpack with a top-level dir; normalize
             if (!Files.isDirectory(modelDir)) {
-                // try to find a dir that contains "am" or "conf"
                 try (DirectoryStream<Path> ds = Files.newDirectoryStream(base)) {
                     for (Path p : ds) {
                         if (Files.isDirectory(p) && Files.exists(p.resolve("conf"))) {
@@ -102,11 +109,13 @@ public final class VoskSpeechEngine {
         return model != null;
     }
 
-    public static synchronized Recognizer getRecognizer(UUID playerId) {
+    public static synchronized Object getRecognizer(UUID playerId) {
         if (model == null) return null;
         return recognizers.computeIfAbsent(playerId, id -> {
             try {
-                return new Recognizer(model, 16000.0f);
+                Class<?> recClass = Class.forName("org.vosk.Recognizer");
+                Constructor<?> ctor = recClass.getConstructor(Class.forName("org.vosk.Model"), float.class);
+                return ctor.newInstance(model, 16000.0f);
             } catch (Throwable t) {
                 FateCraft.LOGGER.error("[WTFate] Failed to create Vosk recognizer", t);
                 return null;
@@ -115,9 +124,9 @@ public final class VoskSpeechEngine {
     }
 
     public static void reset(UUID playerId) {
-        Recognizer r = recognizers.remove(playerId);
+        Object r = recognizers.remove(playerId);
         if (r != null) {
-            try { r.close(); } catch (Throwable ignored) {}
+            try { r.getClass().getMethod("close").invoke(r); } catch (Throwable ignored) {}
         }
     }
 
@@ -125,11 +134,14 @@ public final class VoskSpeechEngine {
      * Feed PCM 16-bit mono 16kHz audio. Returns recognized text fragment (may be empty).
      */
     public static synchronized String acceptPcm(UUID playerId, byte[] pcm16leMono16k) {
-        Recognizer r = getRecognizer(playerId);
+        Object r = getRecognizer(playerId);
         if (r == null || pcm16leMono16k == null || pcm16leMono16k.length == 0) return "";
         try {
-            boolean finalResult = r.acceptWaveForm(pcm16leMono16k, pcm16leMono16k.length);
-            String json = finalResult ? r.getResult() : r.getPartialResult();
+            Method accept = r.getClass().getMethod("acceptWaveForm", byte[].class, int.class);
+            Object accepted = accept.invoke(r, pcm16leMono16k, pcm16leMono16k.length);
+            boolean finalResult = accepted instanceof Boolean && (Boolean) accepted;
+            Method getResult = r.getClass().getMethod(finalResult ? "getResult" : "getPartialResult");
+            String json = String.valueOf(getResult.invoke(r));
             return extractText(json);
         } catch (Throwable t) {
             return "";
@@ -137,10 +149,11 @@ public final class VoskSpeechEngine {
     }
 
     public static synchronized String finalResult(UUID playerId) {
-        Recognizer r = recognizers.get(playerId);
+        Object r = recognizers.get(playerId);
         if (r == null) return "";
         try {
-            return extractText(r.getFinalResult());
+            Method m = r.getClass().getMethod("getFinalResult");
+            return extractText(String.valueOf(m.invoke(r)));
         } catch (Throwable t) {
             return "";
         }
@@ -161,12 +174,12 @@ public final class VoskSpeechEngine {
     }
 
     public static void shutdown() {
-        for (Recognizer r : recognizers.values()) {
-            try { r.close(); } catch (Throwable ignored) {}
+        for (Object r : recognizers.values()) {
+            try { r.getClass().getMethod("close").invoke(r); } catch (Throwable ignored) {}
         }
         recognizers.clear();
         if (model != null) {
-            try { model.close(); } catch (Throwable ignored) {}
+            try { model.getClass().getMethod("close").invoke(model); } catch (Throwable ignored) {}
             model = null;
         }
     }

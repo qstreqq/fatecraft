@@ -6,5 +6,12 @@ public enum ChoiceCategory {
     WORLD_RULE,
     STORY,
     COOP,
-    LEGENDARY
+    LEGENDARY,
+    // Extended categories (used by mass/meme content and config filtering)
+    FUN,
+    CHAOS,
+    INVENTORY,
+    TELEPORT,
+    MEGA,
+    PLAYER
 }
