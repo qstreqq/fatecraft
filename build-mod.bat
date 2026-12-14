@@ -1,63 +1,62 @@
 @echo off
-chcp 65001 >nul
-setlocal enabledelayedexpansion
+setlocal
 
 cd /d "%~dp0"
 
 echo ==========================================
-echo   FateCraft - сборка мода (JAR)
+echo   FateCraft - mod build (JAR)
 echo ==========================================
 echo.
 
 where java >nul 2>nul
 if errorlevel 1 (
-  echo [ОШИБКА] Java не найдена в системе.
+  echo [ERROR] Java was not found.
   echo.
-  echo Установи JDK 17 ^(Temurin^) и попробуй снова:
+  echo Install JDK 17 ^(Temurin^) and try again:
   echo https://adoptium.net/temurin/releases/?version=17
   echo.
-  echo После установки закрой это окно и запусти build-mod.bat ещё раз.
+  echo After installing, close this window and run build-mod.bat again.
   echo.
   pause
   exit /b 1
 )
 
-echo Java найдена:
+echo Java found:
 java -version
 echo.
 
-echo [1/3] Запускаю сборку Gradle...
-echo      ^(первый запуск может занять несколько минут^)
+echo [1/3] Starting Gradle build...
+echo       ^(first run can take several minutes^)
 echo.
 call gradlew.bat build
 if errorlevel 1 (
   echo.
-  echo [ОШИБКА] Сборка не удалась.
-  echo Проверь ошибки выше. Если нужна помощь — скопируй текст ошибки.
+  echo [ERROR] Build failed.
+  echo Check the error messages above.
   echo.
   pause
   exit /b 1
 )
 
 echo.
-echo [2/3] Проверяю результат...
+echo [2/3] Checking result...
 set "JAR_FOUND=0"
 for %%f in ("build\libs\*.jar") do (
   set "JAR_FOUND=1"
-  echo   Найден мод: %%~ff
+  echo   Found: %%~ff
 )
 
 if "%JAR_FOUND%"=="0" (
-  echo [ОШИБКА] Сборка завершилась, но jar не найден в build\libs.
+  echo [ERROR] Build finished but no jar was found in build\libs.
   echo.
   pause
   exit /b 1
 )
 
 echo.
-echo [3/3] Готово! Открываю папку с jar...
+echo [3/3] Done. Opening build\libs folder...
 start "" "%~dp0build\libs"
 echo.
-echo Готовый .jar можно положить в папку mods.
+echo Copy the .jar file to your Minecraft mods folder.
 echo.
 pause
