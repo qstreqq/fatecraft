@@ -944,6 +944,7 @@ public final class ChoiceRegistry {
         MoreChaosChoices.registerAll();
         ChainChoices.registerAll();
         PermanentFateChoices.registerAll();
+        ProceduralMegaChoices.registerAll();
     }
 
     public static List<ChoiceEvent> getEvents() {
