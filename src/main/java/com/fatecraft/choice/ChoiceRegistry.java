@@ -937,6 +937,7 @@ public final class ChoiceRegistry {
         }
         MassChoices.registerAll();
         MemeChoices.registerAll();
+        TransformChoices.registerAll();
     }
 
     public static List<ChoiceEvent> getEvents() {
