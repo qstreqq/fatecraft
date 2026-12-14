@@ -5,6 +5,7 @@ import com.fatecraft.core.FateMode;
 import com.fatecraft.core.PlayMode;
 import com.fatecraft.server.FateSavedData;
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -85,22 +86,43 @@ public final class FateCommands {
                                 })
                         )
                         .then(Commands.literal("history")
-                                .executes(ctx -> {
-                                    ServerLevel level = ctx.getSource().getLevel();
-                                    FateSavedData data = FateSavedData.get(level);
-                                    if (data.getHistory().isEmpty()) {
-                                        ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fИстория пуста."), false);
-                                    } else {
-                                        ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fХроника мира:"), false);
-                                        int i = 1;
-                                        for (String h : data.getHistory()) {
-                                            final int idx = i++;
-                                            final String entry = h;
-                                            ctx.getSource().sendSuccess(() -> Component.literal("§7" + idx + ". §f" + entry), false);
-                                        }
-                                    }
-                                    return 1;
-                                })
+                                .executes(ctx -> showChronicle(ctx.getSource()))
+                        )
+                        .then(Commands.literal("chronicle")
+                                .executes(ctx -> showChronicle(ctx.getSource()))
+                        )
+                        .then(Commands.literal("storm")
+                                .requires(src -> src.hasPermission(2))
+                                .then(Commands.argument("count", IntegerArgumentType.integer(2, 20))
+                                        .executes(ctx -> {
+                                            int count = IntegerArgumentType.getInteger(ctx, "count");
+                                            ChoiceManager.startBurst(ctx.getSource().getLevel(), count, 15);
+                                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fЗапущен шторм: " + count + " выборов."), true);
+                                            return 1;
+                                        })
+                                        .then(Commands.argument("seconds", IntegerArgumentType.integer(5, 120))
+                                                .executes(ctx -> {
+                                                    int count = IntegerArgumentType.getInteger(ctx, "count");
+                                                    int sec = IntegerArgumentType.getInteger(ctx, "seconds");
+                                                    ChoiceManager.startBurst(ctx.getSource().getLevel(), count, sec);
+                                                    ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fЗапущен шторм: " + count + " выборов каждые " + sec + "с."), true);
+                                                    return 1;
+                                                })
+                                        )
+                                )
+                        )
+                        .then(Commands.literal("streamer")
+                                .requires(src -> src.hasPermission(2))
+                                .then(Commands.argument("state", StringArgumentType.word())
+                                        .suggests((ctx, builder) -> SharedSuggestionProvider.suggest(new String[]{"on", "off"}, builder))
+                                        .executes(ctx -> {
+                                            String state = StringArgumentType.getString(ctx, "state");
+                                            boolean on = state.equalsIgnoreCase("on") || state.equalsIgnoreCase("true");
+                                            com.fatecraft.config.FateConfig.STREAMER_SAFE_MODE.set(on);
+                                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fStreamer-safe режим: " + (on ? "§aВКЛ" : "§cВЫКЛ")), true);
+                                            return 1;
+                                        })
+                                )
                         )
                         .then(Commands.literal("voiceok")
                                 .requires(src -> src.hasPermission(2))
@@ -141,9 +163,33 @@ public final class FateCommands {
                                 )
                         )
                         .executes(ctx -> {
-                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode <classic|adventure|chaos> [solo|coop] | setup | reset | history | voiceok <player> | donkey <player>"), false);
+                            ctx.getSource().sendSuccess(() -> Component.literal("§d[WTFate] §fКоманды: /fatecraft status | trigger | mode <classic|adventure|chaos> [solo|coop] | setup | reset | chronicle | storm <count> [sec] | streamer <on|off> | voiceok <player> | donkey <player>"), false);
                             return 1;
                         })
         );
+
+    private static int showChronicle(CommandSourceStack source) {
+        ServerLevel level = source.getLevel();
+        FateSavedData data = FateSavedData.get(level);
+        java.util.List<String> history = data.getHistory();
+        if (history.isEmpty()) {
+            source.sendSuccess(() -> Component.literal("§5§l[Хроника мира] §7Пока тихо... Судьба ещё не вмешивалась."), false);
+            return 1;
+        }
+        source.sendSuccess(() -> Component.literal("§5§l✦ Хроника мира WTFate ✦ §7(" + history.size() + ")"), false);
+        int start = Math.max(0, history.size() - 20);
+        if (start > 0) {
+            final int hidden = start;
+            source.sendSuccess(() -> Component.literal("§8... скрыто старых записей: " + hidden), false);
+        }
+        for (int i = start; i < history.size(); i++) {
+            final int idx = i + 1;
+            final String entry = history.get(i);
+            String color = (idx == history.size()) ? "§e" : "§f";
+            source.sendSuccess(() -> Component.literal("§7#" + idx + " " + color + entry), false);
+        }
+        source.sendSuccess(() -> Component.literal("§8Используй /fatecraft status для текущего состояния."), false);
+        return 1;
+    }
     }
 }

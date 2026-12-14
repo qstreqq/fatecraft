@@ -197,35 +197,40 @@ public final class MassChoices {
                     broadcast(ctx, "Где вы? Почему все далеко?!");
                 })
         ));
-        regP("tp_homeish", "К центру", "Судьба любит возвращения.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
-                opt("to_spawn", "К спавну", "Телепортирует всех к точке спавна мира.", ChoiceRarity.UNCOMMON, ctx -> {
+        regP("tp_homeish", "К центру", "Судьба любит возвращения. И панику.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+                opt("to_spawn", "К спавну", "Телепортирует всех к точке спавна мира. Собрание у костра.", ChoiceRarity.UNCOMMON, ctx -> {
                     BlockPos sp = ctx.level().getSharedSpawnPos();
                     for (ServerPlayer p : ctx.players()) { p.teleportTo(ctx.level(), sp.getX()+0.5, sp.getY()+1, sp.getZ()+0.5, p.getYRot(), p.getXRot()); }
-                    broadcast(ctx, "Все у спавна. Как в первый день.");
+                    broadcast(ctx, "Все у спавна. Как в первый день. Только нервнее.");
+                    sound(ctx, SoundEvents.CHORUS_FRUIT_TELEPORT, 0.9f, 1.0f);
                 }),
-                opt("to_surface", "На поверхность", "Поднимает всех на поверхность над их позицией.", ChoiceRarity.COMMON, ctx -> {
-                    for (ServerPlayer p : ctx.players()) { BlockPos top = ctx.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition()); p.teleportTo(ctx.level(), top.getX()+0.5, top.getY(), top.getZ()+0.5, p.getYRot(), p.getXRot()); }
-                    broadcast(ctx, "На свежий воздух!");
+                opt("to_surface", "На поверхность", "Поднимает всех на поверхность. Пещера тебя отпустила.", ChoiceRarity.COMMON, ctx -> {
+                    for (ServerPlayer p : ctx.players()) { BlockPos top = ctx.level().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition()); p.teleportTo(ctx.level(), top.getX()+0.5, top.getY(), top.getZ()+0.5, p.getYRot(), p.getXRot()); p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20*5, 0)); }
+                    broadcast(ctx, "На свежий воздух! Вдохнул — и обратно в хаос.");
+                    sound(ctx, SoundEvents.ENDERMAN_TELEPORT, 0.8f, 1.2f);
                 })
         ));
         regP("tp_swap", "Обмен местами", "Кооп-хаос: кто где окажется?", ChoiceCategory.COOP, FateMode.ADVENTURE, 0, List.of(
-                opt("swap", "Поменяться местами", "Случайно перемешивает позиции игроков.", ChoiceRarity.RARE, ctx -> {
+                opt("swap", "Поменяться местами", "Случайно перемешивает позиции игроков. Наслаждайся.", ChoiceRarity.RARE, ctx -> {
                     List<ServerPlayer> ps = new ArrayList<>(ctx.players());
-                    if (ps.size() < 2) { broadcast(ctx, "Никого менять местами... скучно."); return; }
+                    if (ps.size() < 2) { broadcast(ctx, "Никого менять местами... судьба расстроена."); return; }
                     List<double[]> poses = new ArrayList<>();
                     for (ServerPlayer p : ps) poses.add(new double[]{p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot()});
                     for (int i = 0; i < ps.size(); i++) {
                         double[] to = poses.get((i + 1) % poses.size());
                         ServerPlayer p = ps.get(i);
                         p.teleportTo(ctx.level(), to[0], to[1], to[2], (float) to[3], (float) to[4]);
+                        p.addEffect(new MobEffectInstance(MobEffects.CONFUSION, 20*6, 0));
                     }
-                    broadcast(ctx, "Вы поменялись местами!");
+                    broadcast(ctx, "РОКИРОВКА! Вы поменялись местами. Кто теперь где?!");
+                    sound(ctx, SoundEvents.ENDERMAN_TELEPORT, 1.0f, 0.7f);
                 }),
-                opt("meet", "Собраться у лидера", "Телепортирует всех к случайному игроку.", ChoiceRarity.UNCOMMON, ctx -> {
+                opt("meet", "Собраться у лидера", "Телепортирует всех к случайному игроку. Орешки ему.", ChoiceRarity.UNCOMMON, ctx -> {
                     ServerPlayer leader = ctx.randomPlayer();
                     if (leader == null) return;
                     for (ServerPlayer p : ctx.players()) { p.teleportTo(ctx.level(), leader.getX(), leader.getY(), leader.getZ(), p.getYRot(), p.getXRot()); }
-                    broadcast(ctx, "Все к " + leader.getGameProfile().getName() + "!");
+                    broadcast(ctx, "Все к " + leader.getGameProfile().getName() + "! Обнимашки (принудительные).");
+                    sound(ctx, SoundEvents.CHORUS_FRUIT_TELEPORT, 0.9f, 1.1f);
                 })
         ));
     }
@@ -239,21 +244,21 @@ public final class MassChoices {
 
     // ---------------- INVENTORY / LOOT ----------------
     private static void registerInventoryChaos() {
-        regP("loot_ores", "Рудная лотерея", "Судьба раздаёт ресурсы.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
-                opt("iron", "Железо", "Каждому 16 железа.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_INGOT, 16)); broadcast(ctx, "Железный дождь (почти)."); }),
-                opt("gold", "Золото", "Каждому 12 золота.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.GOLD_INGOT, 12)); broadcast(ctx, "Золотой шанс!"); })
+        regP("loot_ores", "Рудная лотерея", "Судьба раздаёт ресурсы. Но не бесплатно.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+                opt("iron", "Железо, но тяжело", "Каждому 16 железа, но ты медленный на 60 сек.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_INGOT, 16)); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*60, 0); broadcast(ctx, "Железный дождь! ...почему ноги такие тяжёлые?"); sound(ctx, SoundEvents.ANVIL_LAND, 0.5f, 1.2f); }),
+                opt("gold", "Золото и жадность", "Каждому 12 золота, но на 45 сек светишься как лут.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.GOLD_INGOT, 12)); addEffectAll(ctx, MobEffects.GLOWING, 20*45, 0); broadcast(ctx, "Золотой шанс! Все видят, кто тут богач."); sound(ctx, SoundEvents.PIGLIN_ADMIRING_ITEM, 0.8f, 1.0f); })
         ));
-        regP("loot_diamonds", "Алмазная дилемма", "Редкий момент.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
-                opt("diamonds", "Алмазы", "Каждому 2 алмаза.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.DIAMOND, 2)); broadcast(ctx, "Блестит!"); }),
-                opt("xp", "Опыт", "Каждому много опыта (100 XP).", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p: ctx.players()) p.giveExperiencePoints(100); broadcast(ctx, "Опыт — тоже ресурс."); })
+        regP("loot_diamonds", "Алмазная дилемма", "Редкий момент. С подвохом, конечно.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
+                opt("diamonds", "Алмазы", "Каждому 2 алмаза, но рядом появляется завистливый vex.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.DIAMOND, 2)); spawn(ctx, EntityType.VEX, 1); broadcast(ctx, "Блестит! И кто-то это заметил..."); sound(ctx, SoundEvents.VEX_AMBIENT, 0.8f, 1.0f); }),
+                opt("xp", "Опыт", "Каждому 160 XP и скорость на минуту.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p: ctx.players()) { p.giveExperiencePoints(160); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 20*60, 0)); } broadcast(ctx, "Опыт — тоже ресурс. И мозги работают быстрее."); sound(ctx, SoundEvents.PLAYER_LEVELUP, 0.7f, 1.2f); })
         ));
-        regP("loot_food", "Еда или еда", "Голод — не шутка.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
-                opt("meat", "Мясной пир", "Стейки и свинина.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.COOKED_BEEF, 8), new ItemStack(Items.COOKED_PORKCHOP, 8)); broadcast(ctx, "Пир!"); }),
-                opt("sweet", "Сладкое", "Торты и золотые яблоки.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CAKE, 1), new ItemStack(Items.GOLDEN_APPLE, 1)); broadcast(ctx, "Сладкая жизнь."); })
+        regP("loot_food", "Еда или еда", "Голод — не шутка. Но судьба — шутка.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+                opt("meat", "Мясной пир", "Стейки и свинина + регенерация.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.COOKED_BEEF, 8), new ItemStack(Items.COOKED_PORKCHOP, 8)); addEffectAll(ctx, MobEffects.REGENERATION, 20*10, 0); broadcast(ctx, "Пир! Жрите, бойцы."); sound(ctx, SoundEvents.GENERIC_EAT, 0.8f, 0.8f); }),
+                opt("sweet", "Сладкая рулетка", "Торты и золотое яблоко. Но кому-то выпадет сахарная скорость.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CAKE, 1), new ItemStack(Items.GOLDEN_APPLE, 1), new ItemStack(Items.SUGAR, 8)); addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*30, 1); broadcast(ctx, "Сладкая жизнь! Сахарный угар на 30 сек."); sound(ctx, SoundEvents.PLAYER_BURP, 0.8f, 1.0f); })
         ));
-        regP("loot_tnt", "Взрывные подарки", "Это точно хорошая идея?", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
-                opt("tnt", "TNT", "Каждому 6 TNT и огниво.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.TNT, 6), new ItemStack(Items.FLINT_AND_STEEL, 1)); broadcast(ctx, "Бум?"); }),
-                opt("shield", "Нет, спасибо", "Щит и вода вместо взрывов.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.SHIELD, 1), new ItemStack(Items.WATER_BUCKET, 1)); broadcast(ctx, "Безопасность победила."); })
+        regP("loot_tnt", "Взрывные подарки", "Это точно хорошая идея? (Да.)", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+                opt("tnt", "TNT", "Каждому 8 TNT, огниво и огнестойкость.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.TNT, 8), new ItemStack(Items.FLINT_AND_STEEL, 1)); addEffectAll(ctx, MobEffects.FIRE_RESISTANCE, 20*60, 0); broadcast(ctx, "БУМ? БУМ. БУМ!"); sound(ctx, SoundEvents.TNT_PRIMED, 1.0f, 1.0f); }),
+                opt("shield", "Я боюсь", "Щит, вода и сопротивление. Скучно, но живо.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.SHIELD, 1), new ItemStack(Items.WATER_BUCKET, 1)); addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*30, 0); broadcast(ctx, "Безопасность победила. Пока."); sound(ctx, SoundEvents.SHIELD_BLOCK, 0.8f, 1.0f); })
         ));
         regP("loot_tools", "Инструменты судьбы", "Что нужнее сейчас?", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("pickaxe", "Кирка", "Железная кирка + факелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_PICKAXE, 1), new ItemStack(Items.TORCH, 32)); broadcast(ctx, "Копать — значит жить."); }),
@@ -267,12 +272,13 @@ public final class MassChoices {
                 opt("arrows", "Стрелы", "64 стрелы и лук.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.BOW, 1), new ItemStack(Items.ARROW, 64)); broadcast(ctx, "Лук заряжен."); }),
                 opt("crossbow", "Арбалет", "Арбалет и 32 стрелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CROSSBOW, 1), new ItemStack(Items.ARROW, 32)); broadcast(ctx, "Арбалет — для солидных людей."); })
         ));
-        regP("loot_junk", "Сокровище или мусор", "Судьба в настроении шутить.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
-                opt("junk", "Подозрительный сундук", "Куча странного мусора... и один алмаз.", ChoiceRarity.UNCOMMON, ctx -> {
-                    giveAll(ctx, new ItemStack(Items.ROTTEN_FLESH, 16), new ItemStack(Items.POISONOUS_POTATO, 3), new ItemStack(Items.STICK, 32), new ItemStack(Items.DIAMOND, 1));
-                    broadcast(ctx, "Ну... алмаз же есть.");
+        regP("loot_junk", "Сокровище или мусор", "Судьба в настроении шутить. Очень громко.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+                opt("junk", "Подозрительный сундук", "Куча мусора... но внутри 1 алмаз и 1 тотем.", ChoiceRarity.UNCOMMON, ctx -> {
+                    giveAll(ctx, new ItemStack(Items.ROTTEN_FLESH, 16), new ItemStack(Items.POISONOUS_POTATO, 3), new ItemStack(Items.STICK, 32), new ItemStack(Items.DIAMOND, 1), new ItemStack(Items.TOTEM_OF_UNDYING, 1));
+                    broadcast(ctx, "Ну... алмаз и ТОТЕМ же есть. Мусор — бонус.");
+                    sound(ctx, SoundEvents.TOTEM_USE, 0.4f, 1.4f);
                 }),
-                opt("cookie", "Печеньки", "64 печеньки. Мораль важна.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.COOKIE, 64)); broadcast(ctx, "Печеньки решают всё."); })
+                opt("cookie", "Печеньки судьбы", "64 печеньки + реген. Мораль реально важна.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.COOKIE, 64)); addEffectAll(ctx, MobEffects.REGENERATION, 20*8, 0); broadcast(ctx, "Печеньки решают всё. Это доказано наукой судьбы."); })
         ));
     }
 

@@ -161,6 +161,7 @@ public final class ChoiceManager {
         }
 
         ChoiceEvent event = pickWeightedEvent(eligible, data);
+        data.setLastEventId(event.getId());
         List<String> optionIds = new ArrayList<>();
         for (ChoiceOption opt : event.getOptions()) {
             optionIds.add(opt.getId());
@@ -211,8 +212,10 @@ public final class ChoiceManager {
                     p.playNotifySound(net.minecraft.sounds.SoundEvents.ENDER_DRAGON_GROWL, net.minecraft.sounds.SoundSource.MASTER, 0.6f, 1.2f);
                     p.playNotifySound(net.minecraft.sounds.SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.0f);
                     p.displayClientMessage(Component.literal("§6§k!!§r §e§lСУДЬБА РЕШАЕТ ВСЁ §6§k!!"), true);
+                    sendTitle(p, "§6§lЛЕГЕНДАРНОЕ СОБЫТИЕ", "§e" + event.getTitle());
                 } else {
-                    p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 0.8f);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_BELL.value(), net.minecraft.sounds.SoundSource.MASTER, 0.9f, 0.8f);
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), net.minecraft.sounds.SoundSource.MASTER, 0.4f, 1.4f);
                 }
             }
         }
@@ -239,6 +242,7 @@ public final class ChoiceManager {
                     ? "§d[WTFate] §fТвой личный выбор применён: §e" + chosenTitle
                     : "§d[WTFate] §fТвой личный выбор принят: вариант §e" + (optionIndex + 1);
             NetworkHandler.sendToPlayer(player, new S2CCloseChoicePacket(msg));
+            player.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_CHIME.value(), net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.2f);
 
             // If everyone online resolved, close the event.
             if (allOnlineResolved(level, data)) {
@@ -325,6 +329,9 @@ public final class ChoiceManager {
         scheduleNext(level, data);
 
         NetworkHandler.sendToAll(new S2CCloseChoicePacket(resultMessage));
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.1f);
+        }
     }
 
     private static String applyOptionToPlayer(ServerLevel level, FateSavedData data, ServerPlayer player, int optionIndex) {
@@ -372,6 +379,9 @@ public final class ChoiceManager {
         data.clearChoice();
         scheduleNext(level, data);
         NetworkHandler.sendToAll(new S2CCloseChoicePacket("§5§l[Судьба] §fЛичные выборы завершены: §e" + title + (sb.length() > 0 ? " §7(" + sb + "§7)" : "")));
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(), net.minecraft.sounds.SoundSource.MASTER, 0.7f, 1.0f);
+        }
     }
 
     private static boolean allOnlineResolved(ServerLevel level, FateSavedData data) {
@@ -438,8 +448,14 @@ public final class ChoiceManager {
             data.setTicksUntilNextChoice(interval);
             if (data.getBurstChoicesRemaining() > 0) {
                 broadcast(level, "§d[WTFate] §fШторм судьбы продолжается! Осталось быстрых выборов: §e" + data.getBurstChoicesRemaining());
+                for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.NOTE_BLOCK_HAT.value(), net.minecraft.sounds.SoundSource.MASTER, 0.6f, 1.5f);
+                }
             } else {
                 broadcast(level, "§d[WTFate] §fШторм судьбы закончился. Передохните... ненадолго.");
+                for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+                    p.playNotifySound(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, net.minecraft.sounds.SoundSource.MASTER, 0.7f, 0.8f);
+                }
             }
             return;
         }
@@ -458,7 +474,12 @@ public final class ChoiceManager {
     public static void startBurst(ServerLevel level, int count, int intervalSeconds) {
         FateSavedData data = FateSavedData.get(level);
         data.startBurst(count, intervalSeconds);
-        broadcast(level, "§5§l[WTFate] §dШТОРМ СУДЬБЫ! §fСледующие §e" + count + " §fвыборов будут подряд (каждые ~" + intervalSeconds + " сек).");
+        broadcast(level, "§5§l[WTFate] §d§lШТОРМ СУДЬБЫ! §fСледующие §e" + count + " §fвыборов будут подряд (каждые ~" + intervalSeconds + " сек).");
+        for (ServerPlayer p : level.getServer().getPlayerList().getPlayers()) {
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.RAID_HORN, net.minecraft.sounds.SoundSource.MASTER, 0.8f, 1.0f);
+            p.playNotifySound(net.minecraft.sounds.SoundEvents.WITHER_SPAWN, net.minecraft.sounds.SoundSource.MASTER, 0.25f, 1.5f);
+            sendTitle(p, "§d§lШТОРМ СУДЬБЫ", "§f" + count + " выборов подряд!");
+        }
     }
 
     private static void broadcast(ServerLevel level, String msg) {
@@ -538,6 +559,9 @@ public final class ChoiceManager {
         sb.append("Интеграции: ").append(com.fatecraft.compat.ModIntegrations.summary()).append("\n");
         sb.append("Настроен: ").append(data.isConfigured()).append("\n");
         sb.append("До следующего выбора: ").append(Math.max(0, data.getTicksUntilNextChoice() / 20)).append(" сек.\n");
+        if (data.getBurstChoicesRemaining() > 0) {
+            sb.append("ШТОРМ СУДЬБЫ: осталось ").append(data.getBurstChoicesRemaining()).append(" быстрых выборов.\n");
+        }
         sb.append("Активный выбор: ").append(data.isChoiceActive()).append("\n");
         if (data.isChoiceActive()) {
             sb.append("  Событие: ").append(data.getActiveEventId()).append("\n");
@@ -554,6 +578,15 @@ public final class ChoiceManager {
             sb.append("  - ").append(hist.get(i)).append("\n");
         }
         return sb.toString();
+    }
+
+    private static void sendTitle(ServerPlayer player, String title, String subtitle) {
+        try {
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(8, 50, 12));
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket(Component.literal(title)));
+            player.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal(subtitle)));
+        } catch (Exception ignored) {
+        }
     }
 
     private static boolean isEventAllowed(ChoiceEvent event) {
@@ -610,9 +643,8 @@ public final class ChoiceManager {
     }
 
     private static String getLastEventId(FateSavedData data) {
-        // crude: look at last history entry, not perfect but avoids immediate repeat if we stored event id.
-        // We don't store event id separately; skip this heuristic for now.
-        return null;
+        String id = data.getLastEventId();
+        return (id == null || id.isBlank()) ? null : id;
     }
 
     private static List<ClientFateState.ClientChoiceOption> buildClientOptions(ChoiceEvent event, List<String> optionIds) {

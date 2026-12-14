@@ -36,6 +36,13 @@ public class FateSavedData extends SavedData {
     // History
     private final List<String> history = new ArrayList<>();
 
+    // Burst / storm mode
+    private int burstChoicesRemaining = 0;
+    private int burstIntervalTicks = 20 * 20;
+
+    // Meta
+    private String lastEventId = "";
+
     public FateSavedData() {}
 
     public static FateSavedData get(ServerLevel level) {
@@ -96,6 +103,10 @@ public class FateSavedData extends SavedData {
             data.history.add(hist.getString(i));
         }
 
+        data.burstChoicesRemaining = tag.getInt("BurstChoicesRemaining");
+        data.burstIntervalTicks = Math.max(20, tag.getInt("BurstIntervalTicks") == 0 ? 20 * 20 : tag.getInt("BurstIntervalTicks"));
+        data.lastEventId = tag.getString("LastEventId");
+
         return data;
     }
 
@@ -143,6 +154,10 @@ public class FateSavedData extends SavedData {
             hist.add(StringTag.valueOf(h));
         }
         tag.put("History", hist);
+
+        tag.putInt("BurstChoicesRemaining", burstChoicesRemaining);
+        tag.putInt("BurstIntervalTicks", burstIntervalTicks);
+        tag.putString("LastEventId", lastEventId == null ? "" : lastEventId);
 
         return tag;
     }
@@ -233,6 +248,9 @@ public class FateSavedData extends SavedData {
         }
     }
 
+    public String getLastEventId() { return lastEventId == null ? "" : lastEventId; }
+    public void setLastEventId(String id) { this.lastEventId = id == null ? "" : id; setDirty(); }
+
     public void scheduleDelayedEvent(String id, int ticks) {
         delayedEvents.add(new DelayedEvent(id, ticks));
         setDirty();
@@ -251,8 +269,10 @@ public class FateSavedData extends SavedData {
         clearChoice();
         delayedEvents.clear();
         burstChoicesRemaining = 0;
+        burstIntervalTicks = 20 * 20;
+        lastEventId = "";
         history.clear();
-        ticksUntilNextChoice = 20 * 120;
+        ticksUntilNextChoice = 20 * 45;
         setDirty();
     }
 
