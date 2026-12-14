@@ -1,6 +1,8 @@
 package com.fatecraft.donkey;
 
 import com.fatecraft.FateCraft;
+import com.fatecraft.network.NetworkHandler;
+import com.fatecraft.network.S2CSetDonkeyCursePacket;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -35,6 +37,7 @@ public final class DonkeyCurseManager {
         int until = (int) (level.getGameTime() + durationSeconds * 20L);
         CURSED_UNTIL_TICK.put(player.getUUID(), until);
         player.addTag(TAG_DONKEY);
+        NetworkHandler.sendToAll(new S2CSetDonkeyCursePacket(player.getUUID(), true));
 
         // Meme debuffs/buffs
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, durationSeconds * 20, 1));
@@ -54,6 +57,7 @@ public final class DonkeyCurseManager {
     public static void clearCurse(ServerLevel level, ServerPlayer player) {
         CURSED_UNTIL_TICK.remove(player.getUUID());
         player.removeTag(TAG_DONKEY);
+        NetworkHandler.sendToAll(new S2CSetDonkeyCursePacket(player.getUUID(), false));
         removeCarrier(level, player.getUUID());
         tryDemorph(level.getServer(), player);
         player.displayClientMessage(Component.literal("§a[WTFate] §fОслячье проклятие снято. Ты снова человек (ну... почти)."), false);
@@ -63,6 +67,18 @@ public final class DonkeyCurseManager {
         if (player.getTags().contains(TAG_DONKEY)) return true;
         Integer until = CURSED_UNTIL_TICK.get(player.getUUID());
         return until != null && until > player.serverLevel().getGameTime();
+    }
+
+    public static void syncToPlayer(ServerPlayer target) {
+        for (UUID id : CURSED_UNTIL_TICK.keySet()) {
+            NetworkHandler.sendToPlayer(target, new S2CSetDonkeyCursePacket(id, true));
+        }
+        // also tags (in case map lost)
+        for (ServerPlayer p : target.serverLevel().getServer().getPlayerList().getPlayers()) {
+            if (p.getTags().contains(TAG_DONKEY)) {
+                NetworkHandler.sendToPlayer(target, new S2CSetDonkeyCursePacket(p.getUUID(), true));
+            }
+        }
     }
 
     public static void tick(ServerLevel overworld) {

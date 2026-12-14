@@ -57,6 +57,12 @@ public final class NetworkHandler {
                 .decoder(C2SSubmitVotePacket::new)
                 .consumerMainThread(C2SSubmitVotePacket::handle)
                 .add();
+
+        CHANNEL.messageBuilder(S2CSetDonkeyCursePacket.class, index++, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder(S2CSetDonkeyCursePacket::encode)
+                .decoder(S2CSetDonkeyCursePacket::new)
+                .consumerMainThread(S2CSetDonkeyCursePacket::handle)
+                .add();
     }
 
     public static void sendToPlayer(ServerPlayer player, Object msg) {
