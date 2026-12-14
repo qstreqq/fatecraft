@@ -637,7 +637,6 @@ public final class ChoiceRegistry {
                         )
                 )
         ));
-    }
 
 
         // ===== Mod integrations (pack) =====
@@ -938,6 +937,7 @@ public final class ChoiceRegistry {
         }
         MassChoices.registerAll();
         MemeChoices.registerAll();
+    }
 
     public static List<ChoiceEvent> getEvents() {
         bootstrap();
