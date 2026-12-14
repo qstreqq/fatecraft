@@ -1,6 +1,7 @@
 package com.fatecraft.server;
 
 import com.fatecraft.FateCraft;
+import com.fatecraft.choice.ChoiceScope;
 import com.fatecraft.core.FateMode;
 import com.fatecraft.core.PlayMode;
 import net.minecraft.nbt.CompoundTag;
@@ -26,6 +27,8 @@ public class FateSavedData extends SavedData {
     private List<String> activeOptionIds = new ArrayList<>();
     private int voteTicksRemaining = 0;
     private final Map<UUID, Integer> votes = new HashMap<>();
+    private final Set<UUID> resolvedPlayers = new HashSet<>();
+    private ChoiceScope activeScope = ChoiceScope.GLOBAL;
 
     // Delayed events
     private final List<DelayedEvent> delayedEvents = new ArrayList<>();
@@ -50,6 +53,11 @@ public class FateSavedData extends SavedData {
         data.choiceActive = tag.getBoolean("ChoiceActive");
         data.activeEventId = tag.getString("ActiveEventId");
         data.voteTicksRemaining = tag.getInt("VoteTicksRemaining");
+        try {
+            data.activeScope = ChoiceScope.valueOf(tag.getString("ActiveScope"));
+        } catch (Exception e) {
+            data.activeScope = ChoiceScope.GLOBAL;
+        }
 
         data.activeOptionIds.clear();
         ListTag optList = tag.getList("ActiveOptionIds", Tag.TAG_STRING);
@@ -65,6 +73,14 @@ public class FateSavedData extends SavedData {
                 data.votes.put(uuid, votesTag.getInt(key));
             } catch (IllegalArgumentException ignored) {
             }
+        }
+
+        data.resolvedPlayers.clear();
+        ListTag resolvedList = tag.getList("ResolvedPlayers", Tag.TAG_STRING);
+        for (int i = 0; i < resolvedList.size(); i++) {
+            try {
+                data.resolvedPlayers.add(UUID.fromString(resolvedList.getString(i)));
+            } catch (IllegalArgumentException ignored) {}
         }
 
         data.delayedEvents.clear();
@@ -93,6 +109,7 @@ public class FateSavedData extends SavedData {
         tag.putBoolean("ChoiceActive", choiceActive);
         tag.putString("ActiveEventId", activeEventId);
         tag.putInt("VoteTicksRemaining", voteTicksRemaining);
+        tag.putString("ActiveScope", activeScope.name());
 
         ListTag optList = new ListTag();
         for (String id : activeOptionIds) {
@@ -105,6 +122,12 @@ public class FateSavedData extends SavedData {
             votesTag.putInt(e.getKey().toString(), e.getValue());
         }
         tag.put("Votes", votesTag);
+
+        ListTag resolvedList = new ListTag();
+        for (UUID u : resolvedPlayers) {
+            resolvedList.add(StringTag.valueOf(u.toString()));
+        }
+        tag.put("ResolvedPlayers", resolvedList);
 
         ListTag delayedList = new ListTag();
         for (DelayedEvent e : delayedEvents) {
@@ -142,13 +165,17 @@ public class FateSavedData extends SavedData {
     public int getVoteTicksRemaining() { return voteTicksRemaining; }
     public void setVoteTicksRemaining(int voteTicksRemaining) { this.voteTicksRemaining = voteTicksRemaining; setDirty(); }
     public Map<UUID, Integer> getVotes() { return votes; }
+    public ChoiceScope getActiveScope() { return activeScope; }
+    public Set<UUID> getResolvedPlayers() { return resolvedPlayers; }
 
-    public void startChoice(String eventId, List<String> optionIds, int voteTicks) {
+    public void startChoice(String eventId, List<String> optionIds, int voteTicks, ChoiceScope scope) {
         this.choiceActive = true;
         this.activeEventId = eventId;
         this.activeOptionIds = new ArrayList<>(optionIds);
         this.voteTicksRemaining = voteTicks;
+        this.activeScope = scope == null ? ChoiceScope.GLOBAL : scope;
         this.votes.clear();
+        this.resolvedPlayers.clear();
         setDirty();
     }
 
@@ -157,7 +184,9 @@ public class FateSavedData extends SavedData {
         this.activeEventId = "";
         this.activeOptionIds = new ArrayList<>();
         this.voteTicksRemaining = 0;
+        this.activeScope = ChoiceScope.GLOBAL;
         this.votes.clear();
+        this.resolvedPlayers.clear();
         setDirty();
     }
 
@@ -166,9 +195,17 @@ public class FateSavedData extends SavedData {
         setDirty();
     }
 
+    public void markResolved(UUID playerId) {
+        this.resolvedPlayers.add(playerId);
+        setDirty();
+    }
+
+    public boolean isResolved(UUID playerId) {
+        return this.resolvedPlayers.contains(playerId);
+    }
+
     public void addHistory(String entry) {
         history.add(entry);
-        // keep last 100
         while (history.size() > 100) {
             history.remove(0);
         }

@@ -135,7 +135,11 @@ public final class MassChoices {
     }
 
     private static void reg(String id, String title, String desc, ChoiceCategory cat, FateMode minMode, int minMinutes, List<ChoiceOption> options) {
-        ChoiceRegistry.register(new ChoiceEvent(id, title, desc, cat, minMode, minMinutes, options));
+        ChoiceRegistry.register(new ChoiceEvent(id, title, desc, cat, minMode, minMinutes, options, ChoiceScope.GLOBAL));
+    }
+
+    private static void regP(String id, String title, String desc, ChoiceCategory cat, FateMode minMode, int minMinutes, List<ChoiceOption> options) {
+        ChoiceRegistry.register(new ChoiceEvent(id, title, desc, cat, minMode, minMinutes, options, ChoiceScope.PERSONAL));
     }
 
     // ---------------- TIME ----------------
@@ -176,14 +180,14 @@ public final class MassChoices {
 
     // ---------------- TELEPORT / MOVEMENT ----------------
     private static void registerTeleportChoices() {
-        reg("tp_sky", "В небо!", "Судьба любит вертикаль.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("tp_sky", "В небо!", "Судьба любит вертикаль.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("launch", "Подбросить всех", "Запускает игроков вверх (медленное падение 20 сек).", ChoiceRarity.RARE, ctx -> {
                     for (ServerPlayer p : ctx.players()) { p.push(0, 1.8, 0); p.hurtMarked = true; p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20*20, 0)); }
                     broadcast(ctx, "Полетели!"); sound(ctx, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1f, 1f);
                 }),
                 opt("super_jump", "Супер-прыжок", "Прыгучесть VI на 2 минуты.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.JUMP, 20*60*2, 5); broadcast(ctx, "Ноги пружинят!"); })
         ));
-        reg("tp_scatter", "Разброс", "Немного хаоса в позиционировании.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("tp_scatter", "Разброс", "Немного хаоса в позиционировании.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("scatter_near", "Малый разброс", "Телепортирует каждого в случайную точку рядом (30 блоков).", ChoiceRarity.UNCOMMON, ctx -> {
                     for (ServerPlayer p : ctx.players()) { BlockPos pos = randomNearby(ctx.level(), p.blockPosition(), 30); p.teleportTo(ctx.level(), pos.getX()+0.5, pos.getY(), pos.getZ()+0.5, p.getYRot(), p.getXRot()); }
                     broadcast(ctx, "Все немного перемешались.");
@@ -193,7 +197,7 @@ public final class MassChoices {
                     broadcast(ctx, "Где вы? Почему все далеко?!");
                 })
         ));
-        reg("tp_homeish", "К центру", "Судьба любит возвращения.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("tp_homeish", "К центру", "Судьба любит возвращения.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("to_spawn", "К спавну", "Телепортирует всех к точке спавна мира.", ChoiceRarity.UNCOMMON, ctx -> {
                     BlockPos sp = ctx.level().getSharedSpawnPos();
                     for (ServerPlayer p : ctx.players()) { p.teleportTo(ctx.level(), sp.getX()+0.5, sp.getY()+1, sp.getZ()+0.5, p.getYRot(), p.getXRot()); }
@@ -204,7 +208,7 @@ public final class MassChoices {
                     broadcast(ctx, "На свежий воздух!");
                 })
         ));
-        reg("tp_swap", "Обмен местами", "Кооп-хаос: кто где окажется?", ChoiceCategory.COOP, FateMode.ADVENTURE, 0, List.of(
+        regP("tp_swap", "Обмен местами", "Кооп-хаос: кто где окажется?", ChoiceCategory.COOP, FateMode.ADVENTURE, 0, List.of(
                 opt("swap", "Поменяться местами", "Случайно перемешивает позиции игроков.", ChoiceRarity.RARE, ctx -> {
                     List<ServerPlayer> ps = new ArrayList<>(ctx.players());
                     if (ps.size() < 2) { broadcast(ctx, "Никого менять местами... скучно."); return; }
@@ -235,35 +239,35 @@ public final class MassChoices {
 
     // ---------------- INVENTORY / LOOT ----------------
     private static void registerInventoryChaos() {
-        reg("loot_ores", "Рудная лотерея", "Судьба раздаёт ресурсы.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("loot_ores", "Рудная лотерея", "Судьба раздаёт ресурсы.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("iron", "Железо", "Каждому 16 железа.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_INGOT, 16)); broadcast(ctx, "Железный дождь (почти)."); }),
                 opt("gold", "Золото", "Каждому 12 золота.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.GOLD_INGOT, 12)); broadcast(ctx, "Золотой шанс!"); })
         ));
-        reg("loot_diamonds", "Алмазная дилемма", "Редкий момент.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
+        regP("loot_diamonds", "Алмазная дилемма", "Редкий момент.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
                 opt("diamonds", "Алмазы", "Каждому 2 алмаза.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.DIAMOND, 2)); broadcast(ctx, "Блестит!"); }),
                 opt("xp", "Опыт", "Каждому много опыта (100 XP).", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p: ctx.players()) p.giveExperiencePoints(100); broadcast(ctx, "Опыт — тоже ресурс."); })
         ));
-        reg("loot_food", "Еда или еда", "Голод — не шутка.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("loot_food", "Еда или еда", "Голод — не шутка.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("meat", "Мясной пир", "Стейки и свинина.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.COOKED_BEEF, 8), new ItemStack(Items.COOKED_PORKCHOP, 8)); broadcast(ctx, "Пир!"); }),
                 opt("sweet", "Сладкое", "Торты и золотые яблоки.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CAKE, 1), new ItemStack(Items.GOLDEN_APPLE, 1)); broadcast(ctx, "Сладкая жизнь."); })
         ));
-        reg("loot_tnt", "Взрывные подарки", "Это точно хорошая идея?", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("loot_tnt", "Взрывные подарки", "Это точно хорошая идея?", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("tnt", "TNT", "Каждому 6 TNT и огниво.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.TNT, 6), new ItemStack(Items.FLINT_AND_STEEL, 1)); broadcast(ctx, "Бум?"); }),
                 opt("shield", "Нет, спасибо", "Щит и вода вместо взрывов.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.SHIELD, 1), new ItemStack(Items.WATER_BUCKET, 1)); broadcast(ctx, "Безопасность победила."); })
         ));
-        reg("loot_tools", "Инструменты судьбы", "Что нужнее сейчас?", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("loot_tools", "Инструменты судьбы", "Что нужнее сейчас?", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("pickaxe", "Кирка", "Железная кирка + факелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_PICKAXE, 1), new ItemStack(Items.TORCH, 32)); broadcast(ctx, "Копать — значит жить."); }),
                 opt("axe", "Топор", "Железный топор + щит.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_AXE, 1), new ItemStack(Items.SHIELD, 1)); broadcast(ctx, "Лес и защита."); })
         ));
-        reg("loot_ender", "Эндер-набор", "Странные вещи от судьбы.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
+        regP("loot_ender", "Эндер-набор", "Странные вещи от судьбы.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
                 opt("pearls", "Жемчуг эндера", "4 жемчуга эндера каждому.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.ENDER_PEARL, 4)); broadcast(ctx, "Телепортироваться — плохая привычка. Но полезная."); }),
                 opt("chorus", "Хорус", "16 хорус-фруктов каждому.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CHORUS_FRUIT, 16)); broadcast(ctx, "Вкус странный, эффект интересный."); })
         ));
-        reg("loot_arrows", "Боезапас", "Для тех, кто любит дистанцию.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("loot_arrows", "Боезапас", "Для тех, кто любит дистанцию.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("arrows", "Стрелы", "64 стрелы и лук.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.BOW, 1), new ItemStack(Items.ARROW, 64)); broadcast(ctx, "Лук заряжен."); }),
                 opt("crossbow", "Арбалет", "Арбалет и 32 стрелы.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CROSSBOW, 1), new ItemStack(Items.ARROW, 32)); broadcast(ctx, "Арбалет — для солидных людей."); })
         ));
-        reg("loot_junk", "Сокровище или мусор", "Судьба в настроении шутить.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("loot_junk", "Сокровище или мусор", "Судьба в настроении шутить.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("junk", "Подозрительный сундук", "Куча странного мусора... и один алмаз.", ChoiceRarity.UNCOMMON, ctx -> {
                     giveAll(ctx, new ItemStack(Items.ROTTEN_FLESH, 16), new ItemStack(Items.POISONOUS_POTATO, 3), new ItemStack(Items.STICK, 32), new ItemStack(Items.DIAMOND, 1));
                     broadcast(ctx, "Ну... алмаз же есть.");
@@ -318,51 +322,51 @@ public final class MassChoices {
 
     // ---------------- POTIONS / EFFECTS ----------------
     private static void registerPotionChaos() {
-        reg("potion_speed", "Скорость", "Быстро или очень быстро?", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_speed", "Скорость", "Быстро или очень быстро?", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("speed1", "Скорость I", "Скорость I на 5 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*60*5, 0); broadcast(ctx, "Быстрее!"); }),
                 opt("speed2", "Скорость II", "Скорость II на 3 минуты, но голод.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*60*3, 1); addEffectAll(ctx, MobEffects.HUNGER, 20*30, 0); broadcast(ctx, "Очень быстро!"); })
         ));
-        reg("potion_strength", "Сила", "Ударь сильнее.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_strength", "Сила", "Ударь сильнее.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("str1", "Сила I", "Сила I на 4 минуты.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_BOOST, 20*60*4, 0); broadcast(ctx, "Сила течёт в руках."); }),
                 opt("str2", "Сила II", "Сила II на 2 минуты.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_BOOST, 20*60*2, 1); broadcast(ctx, "РАЗРУШЕНИЕ!"); })
         ));
-        reg("potion_jump", "Прыгучесть", "Пора попрыгать.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_jump", "Прыгучесть", "Пора попрыгать.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("jump2", "Прыгучесть II", "Прыгучесть II на 4 минуты.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.JUMP, 20*60*4, 1); broadcast(ctx, "Прыг-скок!"); }),
                 opt("jump5", "Прыгучесть V", "Прыгучесть V на 90 секунд.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.JUMP, 20*90, 4); addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*90, 0); broadcast(ctx, "ЛУННАЯ ПОХОДКА!"); })
         ));
-        reg("potion_invis", "Невидимость", "Скроемся?", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("potion_invis", "Невидимость", "Скроемся?", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("invis", "Невидимость", "Невидимость на 3 минуты.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.INVISIBILITY, 20*60*3, 0); broadcast(ctx, "Вас не видно."); }),
                 opt("glow", "Свечение", "Свечение на 3 минуты (все вас видят).", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.GLOWING, 20*60*3, 0); broadcast(ctx, "Вы сияете. Это не всегда хорошо."); })
         ));
-        reg("potion_water", "Подводный мир", "Вода зовёт.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_water", "Подводный мир", "Вода зовёт.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("water_breath", "Подводное дыхание", "Подводное дыхание на 6 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.WATER_BREATHING, 20*60*6, 0); broadcast(ctx, "Теперь можно жить в океане."); }),
                 opt("dolphin", "Грация дельфина", "Грация дельфина + ночное зрение.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DOLPHINS_GRACE, 20*60*5, 0); addEffectAll(ctx, MobEffects.NIGHT_VISION, 20*60*5, 0); broadcast(ctx, "Плыви как рыба!"); })
         ));
-        reg("potion_luck", "Удача/неудача", "Что на этот раз?", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("potion_luck", "Удача/неудача", "Что на этот раз?", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("luck", "Удача", "Удача на 10 минут.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.LUCK, 20*60*10, 0); broadcast(ctx, "Сегодня ваш день!"); }),
                 opt("unluck", "Неудача", "Неудача на 5 минут, но алмаз в подарок.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.UNLUCK, 20*60*5, 0); giveAll(ctx, new ItemStack(Items.DIAMOND, 1)); broadcast(ctx, "Не повезло... но алмаз есть."); })
         ));
-        reg("potion_darkness", "Тьма", "Темнота бывает разной.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("potion_darkness", "Тьма", "Темнота бывает разной.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("darkness", "Темнота", "Эффект темноты на 30 секунд.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.DARKNESS, 20*30, 0); broadcast(ctx, "Тьма сгущается..."); }),
                 opt("night_vision", "Ночное зрение", "Ночное зрение на 8 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.NIGHT_VISION, 20*60*8, 0); broadcast(ctx, "Теперь видно всё."); })
         ));
-        reg("potion_levitation", "Левитация", "Вверх или вниз?", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("potion_levitation", "Левитация", "Вверх или вниз?", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("levitate", "Левитация", "Левитация на 10 секунд + slow falling.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.LEVITATION, 20*10, 0); addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*25, 0); broadcast(ctx, "Вверх!"); }),
                 opt("slow_fall", "Пёрышко", "Медленное падение на 5 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*60*5, 0); broadcast(ctx, "Лёгкость во всём."); })
         ));
-        reg("potion_poison", "Яд или лечение", "Рискованная медицина.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
+        regP("potion_poison", "Яд или лечение", "Рискованная медицина.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
                 opt("poison", "Яд", "Яд на 10 секунд (но не смертельный) + молоко в подарок.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.POISON, 20*10, 0); giveAll(ctx, new ItemStack(Items.MILK_BUCKET, 1)); broadcast(ctx, "Немного яда. Молоко рядом."); }),
                 opt("regen", "Регенерация", "Регенерация II на 20 секунд.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.REGENERATION, 20*20, 1); broadcast(ctx, "Лечение!"); })
         ));
-        reg("potion_confusion", "Тошнота и веселье", "Странное ощущение.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("potion_confusion", "Тошнота и веселье", "Странное ощущение.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("nausea", "Тошнота", "Тошнота на 15 секунд + торт.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.CONFUSION, 20*15, 0); giveAll(ctx, new ItemStack(Items.CAKE, 1)); broadcast(ctx, "Уууух... держитесь."); }),
                 opt("hero", "Герой деревни", "Герой деревни на 5 минут.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.HERO_OF_THE_VILLAGE, 20*60*5, 0); broadcast(ctx, "Вас любят жители!"); })
         ));
-        reg("potion_haste", "Шахтёрский режим", "Копай быстрее.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_haste", "Шахтёрский режим", "Копай быстрее.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("haste2", "Спешка II", "Спешка II на 5 минут.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DIG_SPEED, 20*60*5, 1); broadcast(ctx, "Копаем быстро!"); }),
                 opt("fatigue", "Усталость", "Усталость на 60 секунд, но 2 алмаза.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.DIG_SLOWDOWN, 20*60, 1); giveAll(ctx, new ItemStack(Items.DIAMOND, 2)); broadcast(ctx, "Руки тяжелые, зато карманы полные."); })
         ));
-        reg("potion_resistance", "Защита", "Танк-режим.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
+        regP("potion_resistance", "Защита", "Танк-режим.", ChoiceCategory.BUFF_DEBUFF, FateMode.CLASSIC, 0, List.of(
                 opt("res", "Сопротивление", "Сопротивление на 4 минуты.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*60*4, 0); broadcast(ctx, "Броня из воздуха!"); }),
                 opt("fire_res", "Огнестойкость", "Огнестойкость на 6 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.FIRE_RESISTANCE, 20*60*6, 0); broadcast(ctx, "Огонь больше не страшен."); })
         ));
@@ -398,27 +402,27 @@ public final class MassChoices {
 
     // ---------------- PLAYER CHAOS ----------------
     private static void registerPlayerChaos() {
-        reg("hp_chaos", "Сердца судьбы", "Здоровье — вопрос выбора.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("hp_chaos", "Сердца судьбы", "Здоровье — вопрос выбора.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("heal", "Полное лечение", "Полностью восстановить здоровье и голод.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p : ctx.players()) { p.setHealth(p.getMaxHealth()); p.getFoodData().setFoodLevel(20); p.getFoodData().setSaturation(10f); } broadcast(ctx, "Все исцелены!"); }),
                 opt("half", "Половина сердца", "Оставить 1 HP, но дать тотем.", ChoiceRarity.CURSED, ctx -> { for (ServerPlayer p : ctx.players()) { p.setHealth(1.0F); p.getInventory().add(new ItemStack(Items.TOTEM_OF_UNDYING, 1)); } broadcast(ctx, "На волоске... но с тотемом."); })
         ));
-        reg("food_chaos", "Голодная игра", "Кушать или не кушать.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("food_chaos", "Голодная игра", "Кушать или не кушать.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("feast", "Пир", "Полный голод и насыщение.", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p : ctx.players()) { p.getFoodData().setFoodLevel(20); p.getFoodData().setSaturation(20f); } broadcast(ctx, "Пир!"); }),
                 opt("starve", "Голод", "Голод почти на нуле, но стейк в подарок.", ChoiceRarity.CURSED, ctx -> { for (ServerPlayer p : ctx.players()) { p.getFoodData().setFoodLevel(2); p.getFoodData().setSaturation(0f); p.getInventory().add(new ItemStack(Items.COOKED_BEEF, 4)); } broadcast(ctx, "Голодный режим активирован."); })
         ));
-        reg("size_vibe", "Тело меняется", "Ощущения странные.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
+        regP("size_vibe", "Тело меняется", "Ощущения странные.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
                 opt("tiny_vibe", "Мини-режим (вайб)", "Скорость + слабость + медленное падение (ощущение маленького).", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*60*3, 1); addEffectAll(ctx, MobEffects.WEAKNESS, 20*60*3, 0); addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*60*3, 0); broadcast(ctx, "Вы стали... маленькими? (по ощущениям)"); }),
                 opt("giant_vibe", "Гигант-режим (вайб)", "Сила + сопротивление + медлительность.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_BOOST, 20*60*3, 1); addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*60*3, 0); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*60*3, 0); broadcast(ctx, "Вы чувствуете себя огромными."); })
         ));
-        reg("fire_chaos", "Огонь судьбы", "Горячо.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("fire_chaos", "Огонь судьбы", "Горячо.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("fire_self", "Поджечь игроков", "Поджечь на 5 секунд + огнестойкость после.", ChoiceRarity.CURSED, ctx -> { for (ServerPlayer p : ctx.players()) { p.setSecondsOnFire(5); } addEffectAll(ctx, MobEffects.FIRE_RESISTANCE, 20*60*2, 0); broadcast(ctx, "Горячо! Но потом будет норм."); }),
                 opt("fire_res", "Антиогонь", "Огнестойкость на 8 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.FIRE_RESISTANCE, 20*60*8, 0); broadcast(ctx, "Огонь отменяется."); })
         ));
-        reg("xp_chaos", "Опыт", "Учёба — сила.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("xp_chaos", "Опыт", "Учёба — сила.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("xp_big", "Много опыта", "+250 XP.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p : ctx.players()) p.giveExperiencePoints(250); broadcast(ctx, "Опыт льётся рекой!"); }),
                 opt("xp_small", "Немного опыта", "+50 XP и книга.", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p : ctx.players()) p.giveExperiencePoints(50); giveAll(ctx, new ItemStack(Items.BOOK, 3)); broadcast(ctx, "Учитесь, учитесь."); })
         ));
-        reg("elytra_moment", "Небесный дар", "Редкий выбор.", ChoiceCategory.LEGENDARY, FateMode.ADVENTURE, 20, List.of(
+        regP("elytra_moment", "Небесный дар", "Редкий выбор.", ChoiceCategory.LEGENDARY, FateMode.ADVENTURE, 20, List.of(
                 opt("elytra", "Элитры", "Выдать элитры и 16 фейерверков.", ChoiceRarity.LEGENDARY, ctx -> { giveAll(ctx, new ItemStack(Items.ELYTRA, 1), new ItemStack(Items.FIREWORK_ROCKET, 16)); broadcast(ctx, "Небо теперь ваше."); }),
                 opt("slowfall", "Безопасное небо", "Медленное падение на 10 минут и парашют-вайб.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*60*10, 0); giveAll(ctx, new ItemStack(Items.FEATHER, 16)); broadcast(ctx, "Падаем красиво."); })
         ));
@@ -428,7 +432,7 @@ public final class MassChoices {
     private static void registerGenderChaos() {
         if (!ModIntegrations.hasWildfireGender()) return;
 
-        reg("gender_swap", "Смена пола", "Wildfire Gender Mod активен. Судьба любит трансформации.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("gender_swap", "Смена пола", "Wildfire Gender Mod активен. Судьба любит трансформации.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("swap_gender", "Сменить пол", "Переключить пол каждому игроку (female/male).", ChoiceRarity.RARE, ctx -> {
                     int ok = 0;
                     for (ServerPlayer p : ctx.players()) { if (ModIntegrations.cycleWildfireGender(p)) ok++; }
@@ -445,7 +449,7 @@ public final class MassChoices {
                 })
         ));
 
-        reg("gender_chaos_party", "Гендер-вечеринка", "Хаос идентичности!", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("gender_chaos_party", "Гендер-вечеринка", "Хаос идентичности!", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("all_female", "Все FEMALE", "Установить всем FEMALE.", ChoiceRarity.UNCOMMON, ctx -> {
                     for (ServerPlayer p : ctx.players()) ModIntegrations.setWildfireGender(p, "FEMALE");
                     broadcast(ctx, "Все стали FEMALE.");
@@ -460,7 +464,7 @@ public final class MassChoices {
                 })
         ));
 
-        reg("gender_bonus", "Бонус трансформации", "Смена образа даёт силу.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("gender_bonus", "Бонус трансформации", "Смена образа даёт силу.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("swap_and_power", "Сменить и усилиться", "Сменить пол + Сила и Регенерация на 2 минуты.", ChoiceRarity.RARE, ctx -> {
                     for (ServerPlayer p : ctx.players()) { ModIntegrations.cycleWildfireGender(p); p.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 20*60*2, 0)); p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 20*30, 0)); }
                     broadcast(ctx, "Новая форма — новая сила!");
@@ -473,31 +477,31 @@ public final class MassChoices {
     private static void registerTaczChaos() {
         if (!ModIntegrations.hasTacz()) return;
 
-        reg("tacz_pistol", "Пистолетный выбор", "Маленькое, но опасное.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("tacz_pistol", "Пистолетный выбор", "Маленькое, но опасное.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("glock", "Glock 17", "Glock 17 + 9mm.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:glock_17"); ModIntegrations.giveTaczAmmo(p,"tacz:9mm",40);} broadcast(ctx,"Glock выдан."); }),
                 opt("deagle", "Deagle", "Deagle + .50 AE.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:deagle"); ModIntegrations.giveTaczAmmo(p,"tacz:50ae",20);} broadcast(ctx,"Deagle. Стильно."); })
         ));
-        reg("tacz_rifle", "Винтовочный выбор", "Серьёзный разговор.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 5, List.of(
+        regP("tacz_rifle", "Винтовочный выбор", "Серьёзный разговор.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 5, List.of(
                 opt("ak47", "AK-47", "AK-47 + 7.62x39.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:ak47"); ModIntegrations.giveTaczAmmo(p,"tacz:762x39",60);} broadcast(ctx,"AK-47 на месте."); }),
                 opt("m4", "M4A1", "M4A1 + 5.56x45.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:m4a1"); ModIntegrations.giveTaczAmmo(p,"tacz:556x45",60);} broadcast(ctx,"M4A1 готов."); })
         ));
-        reg("tacz_sniper", "Снайпер или дробовик", "Дистанция решает.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
+        regP("tacz_sniper", "Снайпер или дробовик", "Дистанция решает.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 10, List.of(
                 opt("awp", "AWP", "AWP + .308.", ChoiceRarity.LEGENDARY, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:ai_awp"); ModIntegrations.giveTaczAmmo(p,"tacz:308",20);} broadcast(ctx,"Один выстрел — один вопрос."); }),
                 opt("db", "Дробовик", "DB-2 Durin + 12g.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:db_short"); ModIntegrations.giveTaczAmmo(p,"tacz:12g",24);} broadcast(ctx,"Близкая дистанция — ваш стиль."); })
         ));
-        reg("tacz_smg", "SMG выбор", "Скорость и огонь.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("tacz_smg", "SMG выбор", "Скорость и огонь.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("uzi", "UZI", "UZI + 9mm.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:uzi"); ModIntegrations.giveTaczAmmo(p,"tacz:9mm",64);} broadcast(ctx,"UZI в деле."); }),
                 opt("p90", "P90", "P90 + 57x28.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:p90"); ModIntegrations.giveTaczAmmo(p,"tacz:57x28",60);} broadcast(ctx,"P90 — струя свинца."); })
         ));
-        reg("tacz_heavy", "Тяжёлый аргумент", "Когда надо серьёзно.", ChoiceCategory.EVENT, FateMode.CHAOS, 10, List.of(
+        regP("tacz_heavy", "Тяжёлый аргумент", "Когда надо серьёзно.", ChoiceCategory.EVENT, FateMode.CHAOS, 10, List.of(
                 opt("rpg", "RPG-7", "RPG-7 + ракета.", ChoiceRarity.LEGENDARY, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:rpg7"); ModIntegrations.giveTaczAmmo(p,"tacz:rpg_rocket",3);} broadcast(ctx,"Это было громко."); }),
                 opt("m249", "M249", "M249 + 5.56x45.", ChoiceRarity.LEGENDARY, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:m249"); ModIntegrations.giveTaczAmmo(p,"tacz:556x45",100);} broadcast(ctx,"Пулемётное настроение."); })
         ));
-        reg("tacz_ammo_supply", "Снабжение TACZ", "Боеприпасы решают всё.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("tacz_ammo_supply", "Снабжение TACZ", "Боеприпасы решают всё.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("ammo9", "9mm запас", "Много 9mm.", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczAmmo(p,"tacz:9mm",60);} broadcast(ctx,"9mm пополнены."); }),
                 opt("ammo556", "5.56 запас", "Много 5.56.", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczAmmo(p,"tacz:556x45",60);} broadcast(ctx,"5.56 пополнены."); })
         ));
-        reg("tacz_fun", "Странное оружие судьбы", "Что-то необычное.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("tacz_fun", "Странное оружие судьбы", "Что-то необычное.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("golden_deagle", "Золотой Deagle", "Golden Deagle + .357.", ChoiceRarity.LEGENDARY, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveTaczGun(p,"tacz:deagle_golden"); ModIntegrations.giveTaczAmmo(p,"tacz:357mag",24);} broadcast(ctx,"ЗОЛОТОЙ ДИГЛ!"); }),
                 opt("shield_target", "Тренировка", "Мишень + ammo box + стол оружейника.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveItemById(p,"tacz:target",1); ModIntegrations.giveItemById(p,"tacz:ammo_box",1); ModIntegrations.giveItemById(p,"tacz:gun_smith_table",1);} broadcast(ctx,"Полный набор стрелка."); })
         ));
@@ -507,15 +511,15 @@ public final class MassChoices {
     private static void registerLrTacticalChaos() {
         if (!ModIntegrations.hasLrTactical()) return;
 
-        reg("lrt_melee_choice", "Ближний бой LRTactical", "Выбирай клинок.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("lrt_melee_choice", "Ближний бой LRTactical", "Выбирай клинок.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("melee", "Ближний бой", "Выдать melee предмет LRTactical.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"lrtactical:melee",1); broadcast(ctx,"Холодное оружие выдано."); }),
                 opt("shield", "Flash Shield", "Выдать flash shield.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"lrtactical:flash_shield",1); broadcast(ctx,"Щит готов."); })
         ));
-        reg("lrt_throwables", "Метательное безумие", "Кинуть — не подумать.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("lrt_throwables", "Метательное безумие", "Кинуть — не подумать.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("throwable", "Метательное", "Выдать throwable.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"lrtactical:throwable",3); broadcast(ctx,"Метательное получено."); }),
                 opt("detonator", "Детонатор", "Выдать детонатор.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"lrtactical:detonator",1); broadcast(ctx,"Детонатор в руках. Осторожно."); })
         ));
-        reg("lrt_full_pack", "Тактический набор", "Полный комплект.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 5, List.of(
+        regP("lrt_full_pack", "Тактический набор", "Полный комплект.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 5, List.of(
                 opt("full", "Полный набор", "Melee + throwable + flash shield.", ChoiceRarity.LEGENDARY, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveItemById(p,"lrtactical:melee",1); ModIntegrations.giveItemById(p,"lrtactical:throwable",2); ModIntegrations.giveItemById(p,"lrtactical:flash_shield",1);} broadcast(ctx,"Тактический набор выдан."); }),
                 opt("consumable", "Расходники", "Выдать consumable.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"lrtactical:consumable",3); broadcast(ctx,"Расходники получены."); })
         ));
@@ -525,11 +529,11 @@ public final class MassChoices {
     private static void registerUpgraderChaos() {
         if (!ModIntegrations.hasUpgrader()) return;
 
-        reg("upgrader_more", "Ещё апгрейдеры", "Азарт растёт.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("upgrader_more", "Ещё апгрейдеры", "Азарт растёт.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("one", "Один апгрейдер", "Выдать 1 Upgrader.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveItemById(p,"upgrader:upgrader",1); broadcast(ctx,"Апгрейдер получен."); }),
                 opt("two", "Два апгрейдера", "Выдать 2 Upgrader, но голод.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveItemById(p,"upgrader:upgrader",2); p.getFoodData().setFoodLevel(6);} broadcast(ctx,"Двойной азарт!"); })
         ));
-        reg("upgrader_risk", "Рискованный апгрейд", "Судьба любит ставки.", ChoiceCategory.STORY, FateMode.CHAOS, 0, List.of(
+        regP("upgrader_risk", "Рискованный апгрейд", "Судьба любит ставки.", ChoiceCategory.STORY, FateMode.CHAOS, 0, List.of(
                 opt("iron_gamble", "Железная ставка", "Upgrader + 16 железа.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveItemById(p,"upgrader:upgrader",1); p.getInventory().add(new ItemStack(Items.IRON_INGOT,16)); } broadcast(ctx,"Ставка: железо."); }),
                 opt("diamond_gamble", "Алмазная ставка", "Upgrader + 2 алмаза, но половина HP.", ChoiceRarity.CURSED, ctx -> { for (ServerPlayer p:ctx.players()){ ModIntegrations.giveItemById(p,"upgrader:upgrader",1); p.getInventory().add(new ItemStack(Items.DIAMOND,2)); p.setHealth(10.0F);} broadcast(ctx,"Большая ставка."); })
         ));
@@ -572,12 +576,12 @@ public final class MassChoices {
                 opt("milk", "Молоко", "Вёдра молока всем.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.MILK_BUCKET, 1)); broadcast(ctx,"Молочная диета."); })
         ));
 
-        reg("fun_rocket", "В космос", "Почти SpaceX.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("fun_rocket", "В космос", "Почти SpaceX.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("launch", "Запуск", "Подкинуть вверх + slow falling + фейерверки.", ChoiceRarity.RARE, ctx -> { for (ServerPlayer p : ctx.players()) { p.push(0, 2.2, 0); p.hurtMarked = true; p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20*30, 0)); } giveAll(ctx, new ItemStack(Items.FIREWORK_ROCKET, 8)); broadcast(ctx,"ПОЕХАЛИ!"); sound(ctx, SoundEvents.FIREWORK_ROCKET_LAUNCH, 1f, 0.8f); }),
                 opt("nope", "Я боюсь высоты", "Slow falling и пирог.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*60, 0); giveAll(ctx, new ItemStack(Items.PUMPKIN_PIE, 4)); broadcast(ctx,"Безопасный выбор. Пирог вкусный."); })
         ));
 
-        reg("fun_disco", "Дискотека", "Светомузыка без музыки.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("fun_disco", "Дискотека", "Светомузыка без музыки.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("glow_party", "Светящаяся вечеринка", "Все светятся + скорость + прыжки.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.GLOWING, 20*60*2, 0); addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*60*2, 0); addEffectAll(ctx, MobEffects.JUMP, 20*60*2, 1); broadcast(ctx,"ДИСКОТЕКА!"); }),
                 opt("dark_party", "Тёмная вечеринка", "Невидимость + темнота на 10 сек.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.INVISIBILITY, 20*60, 0); addEffectAll(ctx, MobEffects.DARKNESS, 20*10, 0); broadcast(ctx,"Тусовка в темноте."); })
         ));
@@ -632,7 +636,7 @@ public final class MassChoices {
                 opt("note", "Нотный блок", "Нотный блок + редстоун.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.NOTE_BLOCK, 1), new ItemStack(Items.REDSTONE, 8)); broadcast(ctx,"Музыкальный выбор."); })
         ));
 
-        reg("fun_turtle", "Черепаший путь", "Медленно, но верно.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+        regP("fun_turtle", "Черепаший путь", "Медленно, но верно.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                 opt("turtle", "Черепашья сила", "Сопротивление II и медлительность на 2 минуты.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*60*2, 1); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*60*2, 0); broadcast(ctx,"Черепашья мощь."); }),
                 opt("rabbit", "Кроличья сила", "Прыжок и скорость.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.JUMP, 20*60*2, 1); addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*60*2, 1); broadcast(ctx,"Прыг-скок!"); })
         ));
@@ -714,17 +718,17 @@ public final class MassChoices {
         ));
 
         // More player chaos
-        reg("player_launch_random", "Рандомный пинок", "Куда-то полетишь.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("player_launch_random", "Рандомный пинок", "Куда-то полетишь.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("up", "Вверх", "Подбросить вверх.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ p.push(0,1.6,0); p.hurtMarked=true; p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 20*15,0)); } broadcast(ctx,"Вверх!"); }),
                 opt("side", "Вбок", "Толкнуть случайно вбок.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ double dx=(ctx.random().nextDouble()-0.5)*3; double dz=(ctx.random().nextDouble()-0.5)*3; p.push(dx,0.6,dz); p.hurtMarked=true; } broadcast(ctx,"Вжух!"); })
         ));
 
-        reg("player_swap_inventory_vibe", "Хлам или сокровище", "Решай.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("player_swap_inventory_vibe", "Хлам или сокровище", "Решай.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("trash", "Хлам", "Дать странный мусор.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.DIRT, 32), new ItemStack(Items.COBBLESTONE, 32), new ItemStack(Items.STICK, 16)); broadcast(ctx,"Полезно? Нет. Смешно? Да."); }),
                 opt("treasure", "Сокровище", "Дать редкий набор.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.DIAMOND, 1), new ItemStack(Items.GOLDEN_APPLE, 1), new ItemStack(Items.EMERALD, 6)); broadcast(ctx,"Сокровище!"); })
         ));
 
-        reg("player_glow_name", "Светись!", "Вас видно издалека.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("player_glow_name", "Светись!", "Вас видно издалека.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("glow_on", "Светиться", "Glowing на 5 минут.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.GLOWING, 20*60*5, 0); broadcast(ctx,"Все светятся."); }),
                 opt("glow_off", "Снять свечение", "Убрать glowing и дать невидимость на 30 сек.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()) p.removeEffect(MobEffects.GLOWING); addEffectAll(ctx, MobEffects.INVISIBILITY, 20*30, 0); broadcast(ctx,"Теперь не светитесь."); })
         ));
@@ -735,11 +739,11 @@ public final class MassChoices {
         ));
 
         // Cursed/blessed
-        reg("cursed_or_blessed_1", "Проклятие или благословение", "Классическая рулетка.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
+        regP("cursed_or_blessed_1", "Проклятие или благословение", "Классическая рулетка.", ChoiceCategory.BUFF_DEBUFF, FateMode.ADVENTURE, 0, List.of(
                 opt("blessing", "Благословение", "Реген + сопротивление + насыщение.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.REGENERATION, 20*45, 0); addEffectAll(ctx, MobEffects.DAMAGE_RESISTANCE, 20*60*3, 0); for (ServerPlayer p:ctx.players()){ p.getFoodData().setFoodLevel(20); p.getFoodData().setSaturation(8f);} broadcast(ctx,"Благословение!"); }),
                 opt("curse", "Проклятие", "Слабость + медлительность, но 3 алмаза.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.WEAKNESS, 20*60*2, 0); addEffectAll(ctx, MobEffects.MOVEMENT_SLOWDOWN, 20*60*2, 0); giveAll(ctx, new ItemStack(Items.DIAMOND, 3)); broadcast(ctx,"Проклятие... но алмазы блестят."); })
         ));
-        reg("cursed_or_blessed_2", "Судьба смеётся", "Ещё одна рулетка.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
+        regP("cursed_or_blessed_2", "Судьба смеётся", "Ещё одна рулетка.", ChoiceCategory.BUFF_DEBUFF, FateMode.CHAOS, 0, List.of(
                 opt("double_hp_vibe", "Супер-живучесть", "Поглощение IV на 2 минуты.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.ABSORPTION, 20*60*2, 3); broadcast(ctx,"Вы стали очень живучими."); }),
                 opt("glass", "Стекло", "Сила II, но 2 сердца.", ChoiceRarity.CURSED, ctx -> { addEffectAll(ctx, MobEffects.DAMAGE_BOOST, 20*60*2, 1); for (ServerPlayer p:ctx.players()) p.setHealth(4.0F); broadcast(ctx,"Стеклянная пушка."); })
         ));
@@ -765,7 +769,7 @@ public final class MassChoices {
                 opt("pumpkin_head", "Тыква", "Выдать резную тыкву.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CARVED_PUMPKIN, 1)); broadcast(ctx,"Стильная тыква."); }),
                 opt("helmet", "Шлем", "Выдать железный шлем.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_HELMET, 1)); broadcast(ctx,"Безопасность прежде всего."); })
         ));
-        reg("fun_levitate_party", "Вечеринка в воздухе", "Все вверх.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("fun_levitate_party", "Вечеринка в воздухе", "Все вверх.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("lev", "Левитация всем", "Левитация 8 сек + slow falling.", ChoiceRarity.RARE, ctx -> { addEffectAll(ctx, MobEffects.LEVITATION, 20*8, 0); addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*30, 0); broadcast(ctx,"Летим!"); }),
                 opt("feather_fall", "Перо", "Только slow falling.", ChoiceRarity.COMMON, ctx -> { addEffectAll(ctx, MobEffects.SLOW_FALLING, 20*60*4, 0); broadcast(ctx,"Мягкое падение."); })
         ));
@@ -777,7 +781,7 @@ public final class MassChoices {
                 opt("books", "Книги", "Книжные полки и книги.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.BOOKSHELF, 4), new ItemStack(Items.BOOK, 8)); broadcast(ctx,"Книжный клуб."); }),
                 opt("enchant_table", "Стол зачарований", "Выдать стол зачарований.", ChoiceRarity.RARE, ctx -> { giveAll(ctx, new ItemStack(Items.ENCHANTING_TABLE, 1), new ItemStack(Items.LAPIS_LAZULI, 16)); broadcast(ctx,"Зачаровываем!"); })
         ));
-        reg("fun_sugar_rush", "Сахарная лихорадка", "Слишком много сахара.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
+        regP("fun_sugar_rush", "Сахарная лихорадка", "Слишком много сахара.", ChoiceCategory.EVENT, FateMode.CHAOS, 0, List.of(
                 opt("sugar", "Сахар", "Скорость III на 45 секунд, потом медлительность 10 секунд.", ChoiceRarity.UNCOMMON, ctx -> { addEffectAll(ctx, MobEffects.MOVEMENT_SPEED, 20*45, 2); broadcast(ctx,"САХАРНАЯ АТАКА!"); }),
                 opt("cake", "Торт", "Просто торт.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.CAKE, 2)); broadcast(ctx,"Торт решает."); })
         ));
@@ -785,7 +789,7 @@ public final class MassChoices {
                 opt("slime_block", "Слизневые блоки", "16 блоков слизи.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.SLIME_BLOCK, 16)); broadcast(ctx,"Прыгай!"); }),
                 opt("honey_block", "Медовые блоки", "16 медовых блоков.", ChoiceRarity.UNCOMMON, ctx -> { giveAll(ctx, new ItemStack(Items.HONEY_BLOCK, 16)); broadcast(ctx,"Липко, но полезно."); })
         ));
-        reg("fun_random_teleport_small", "Микро-телепорт", "Чуть-чуть.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
+        regP("fun_random_teleport_small", "Микро-телепорт", "Чуть-чуть.", ChoiceCategory.EVENT, FateMode.ADVENTURE, 0, List.of(
                 opt("tp5", "5 блоков", "Телепорт на 5-10 блоков.", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p:ctx.players()){ BlockPos pos=randomNearby(ctx.level(), p.blockPosition(), 8); p.teleportTo(ctx.level(), pos.getX()+0.5,pos.getY(),pos.getZ()+0.5,p.getYRot(),p.getXRot()); } broadcast(ctx,"Прыг!"); }),
                 opt("tp50", "50 блоков", "Телепорт на ~50 блоков.", ChoiceRarity.UNCOMMON, ctx -> { for (ServerPlayer p:ctx.players()){ BlockPos pos=randomNearby(ctx.level(), p.blockPosition(), 50); p.teleportTo(ctx.level(), pos.getX()+0.5,pos.getY(),pos.getZ()+0.5,p.getYRot(),p.getXRot()); } broadcast(ctx,"Большой прыжок."); })
         ));
@@ -865,7 +869,7 @@ public final class MassChoices {
         String[] lootBNames = {"торт","печеньки","арбуз","тыквенный пирог","яблоки","морковь","картошка","грибной суп","мёд","молоко","яйца","ягоды","светящиеся ягоды","свекольный суп","подозрительный суп","сушёная ламинария","курица","баранина","кролик","лосось в ведре"};
         for (int i = 0; i < 20; i++) {
             final int idx = i;
-            reg("loot_crate_" + i, "Ящик судьбы #" + (i + 1), "Два подарка — один выбор.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+            regP("loot_crate_" + i, "Ящик судьбы #" + (i + 1), "Два подарка — один выбор.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                     opt("crate_a_" + i, "Ресурс: " + lootANames[idx], "Выдать: " + lootANames[idx] + ".", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, lootA[idx]); broadcast(ctx, "Подарок: " + lootANames[idx] + "!"); }),
                     opt("crate_b_" + i, "Еда/вкус: " + lootBNames[idx], "Выдать: " + lootBNames[idx] + ".", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, lootB[idx]); broadcast(ctx, "Подарок: " + lootBNames[idx] + "!"); })
             ));
@@ -924,7 +928,7 @@ public final class MassChoices {
             String[] ammoNames = {"9mm","45 ACP","5.56x45","7.62x39",".308","12 Gauge","5.7x28","4.6x30",".338 Lapua",".50 BMG"};
             for (int i = 0; i < ammoIds.length; i++) {
                 final int idx = i;
-                reg("tacz_ammo_roulette_" + i, "Патронная рулетка: " + ammoNames[i], "TACZ боезапас.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
+                regP("tacz_ammo_roulette_" + i, "Патронная рулетка: " + ammoNames[i], "TACZ боезапас.", ChoiceCategory.EVENT, FateMode.CLASSIC, 0, List.of(
                         opt("take_" + i, "Взять " + ammoNames[i], "Выдать патроны " + ammoNames[i] + ".", ChoiceRarity.COMMON, ctx -> { for (ServerPlayer p:ctx.players()) ModIntegrations.giveTaczAmmo(p, ammoIds[idx], 40); broadcast(ctx, "Патроны " + ammoNames[idx] + " получены."); }),
                         opt("trade_" + i, "Обменять на ресурс", "Вместо патронов получить железо.", ChoiceRarity.COMMON, ctx -> { giveAll(ctx, new ItemStack(Items.IRON_INGOT, 12)); broadcast(ctx, "Обмен на железо."); })
                 ));

@@ -12,8 +12,13 @@ public class ChoiceEvent {
     private final FateMode minMode; // minimum chaos level where it can appear
     private final int minGameMinutes;
     private final List<ChoiceOption> options;
+    private final ChoiceScope scope;
 
     public ChoiceEvent(String id, String title, String description, ChoiceCategory category, FateMode minMode, int minGameMinutes, List<ChoiceOption> options) {
+        this(id, title, description, category, minMode, minGameMinutes, options, ChoiceScope.GLOBAL);
+    }
+
+    public ChoiceEvent(String id, String title, String description, ChoiceCategory category, FateMode minMode, int minGameMinutes, List<ChoiceOption> options, ChoiceScope scope) {
         this.id = id;
         this.title = title;
         this.description = description;
@@ -21,6 +26,7 @@ public class ChoiceEvent {
         this.minMode = minMode;
         this.minGameMinutes = minGameMinutes;
         this.options = options;
+        this.scope = scope == null ? ChoiceScope.GLOBAL : scope;
     }
 
     public String getId() { return id; }
@@ -30,6 +36,7 @@ public class ChoiceEvent {
     public FateMode getMinMode() { return minMode; }
     public int getMinGameMinutes() { return minGameMinutes; }
     public List<ChoiceOption> getOptions() { return options; }
+    public ChoiceScope getScope() { return scope; }
 
     public boolean isAllowedFor(FateMode mode, int gameMinutes) {
         if (gameMinutes < minGameMinutes) return false;
